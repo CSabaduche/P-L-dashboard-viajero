@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PnL Performance Dashboard — Enero / Febrero 2026 · Viajero Hostels</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  :root {
+    --orange:#F04B24; --orange-light:#FF6B47; --orange-pale:#FFF0ED; --orange-mid:#FFD5CB;
+    --bg:#FFFFFF; --surface:#F8F9FA; --surface2:#F0F2F5; --surface3:#E8EBF0;
+    --border:#E2E6EA; --border2:#CDD3DB;
+    --text:#1A1D23; --text2:#4A5568; --text3:#8896A4;
+    --green:#1A8A4A; --green-bg:#EDF7F1; --green-border:#B7E0C9;
+    --red:#CC2E2E; --red-bg:#FEF0F0; --red-border:#F5B7B7;
+    --amber:#B45309; --amber-bg:#FFFBEB; --amber-border:#FCD34D;
+    --teal:#0E7490; --teal-bg:#EFF9FC; --teal-border:#A5D8E6;
+    --radius:10px; --shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06); --shadow-sm:0 1px 3px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter','Segoe UI',Arial,sans-serif;background:var(--surface);color:var(--text);font-size:13px;min-height:100vh;}
+
+  /* HEADER */
+  .header{background:#fff;border-bottom:3px solid var(--orange);padding:0 28px;display:flex;align-items:stretch;justify-content:space-between;box-shadow:var(--shadow-sm);position:sticky;top:0;z-index:100;}
+  .header-brand{display:flex;align-items:center;gap:14px;padding:14px 0;}
+  .header-brand-name{font-size:16px;font-weight:800;color:var(--text);letter-spacing:-.3px;line-height:1.1;}
+  .header-brand-name span{color:var(--orange);}
+  .header-brand-sub{font-size:10px;color:var(--text3);font-weight:500;margin-top:2px;text-transform:uppercase;letter-spacing:.5px;}
+  .header-right{display:flex;align-items:center;gap:8px;padding:14px 0;}
+  .header-tag{background:var(--orange-pale);color:var(--orange);border:1px solid var(--orange-mid);padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+
+  /* TOOLBAR */
+  .toolbar{background:#fff;border-bottom:1px solid var(--border);padding:10px 28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .toolbar-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}
+  .toolbar-group{display:flex;align-items:center;gap:8px;}
+  .sep{width:1px;height:24px;background:var(--border);}
+  .btn-toggle{display:flex;border:1.5px solid var(--border2);border-radius:7px;overflow:hidden;background:var(--surface2);}
+  .btn-toggle button{background:transparent;border:none;color:var(--text2);padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;}
+  .btn-toggle button.active{background:var(--orange);color:#fff;font-weight:700;}
+  .btn-toggle button:not(:last-child){border-right:1px solid var(--border);}
+  .btn-mode{display:flex;border:1.5px solid var(--border2);border-radius:7px;overflow:hidden;background:var(--surface2);}
+  .btn-mode button{background:transparent;border:none;color:var(--text2);padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;}
+  .btn-mode button.active{background:#1A1D23;color:#fff;font-weight:700;}
+  .btn-mode button:not(:last-child){border-right:1px solid var(--border);}
+  select{background:var(--surface2);border:1.5px solid var(--border2);color:var(--text);padding:6px 12px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;outline:none;font-family:inherit;transition:border-color .15s;}
+  select:focus{border-color:var(--orange);}
+  .count-pill{background:var(--surface2);border:1px solid var(--border);padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;color:var(--text2);}
+
+  /* MAIN */
+  .main{padding:20px 28px;}
+
+  /* KPI CARDS */
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px;}
+  .kpi-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);border-top:3px solid transparent;transition:box-shadow .15s;}
+  .kpi-card:hover{box-shadow:var(--shadow);}
+  .kpi-card.orange{border-top-color:var(--orange);}
+  .kpi-card.green{border-top-color:var(--green);}
+  .kpi-card.red{border-top-color:var(--red);}
+  .kpi-card.amber{border-top-color:var(--amber);}
+  .kpi-card.slate{border-top-color:#64748b;}
+  .kpi-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px;}
+  .kpi-value{font-size:24px;font-weight:900;line-height:1;color:var(--text);margin-bottom:4px;}
+  .kpi-card.green .kpi-value{color:var(--green);}
+  .kpi-card.red .kpi-value{color:var(--red);}
+  .kpi-card.amber .kpi-value{color:var(--amber);}
+  .kpi-card.orange .kpi-value{color:var(--orange);}
+  .kpi-sub{font-size:10px;color:var(--text3);font-weight:500;}
+
+  /* LAYOUT */
+  .content-grid{display:grid;grid-template-columns:1fr 320px;gap:16px;}
+
+  /* PANELS */
+  .panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;}
+  .panel+.panel{margin-top:12px;}
+  .panel-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .panel-title{font-size:13px;font-weight:700;color:var(--text);}
+  .panel-meta{font-size:10px;color:var(--text3);font-weight:500;}
+  .panel-title-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-right:7px;vertical-align:middle;}
+
+  /* TABLE */
+  .table-wrap{overflow-x:auto;max-height:520px;overflow-y:auto;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  thead th{background:var(--surface);color:var(--text2);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;padding:9px 12px;text-align:right;position:sticky;top:0;z-index:1;border-bottom:2px solid var(--border);white-space:nowrap;user-select:none;}
+  thead th:first-child,thead th:nth-child(2){text-align:left;}
+  thead th .sa{display:inline-block;margin-left:3px;font-size:9px;opacity:.4;}
+  thead th.sort-asc .sa::after{content:' ▲';opacity:1;color:var(--orange);}
+  thead th.sort-desc .sa::after{content:' ▼';opacity:1;color:var(--orange);}
+  thead th:not(.sort-asc):not(.sort-desc) .sa::after{content:' ⇅';}
+  thead th[data-sort]{cursor:pointer;}
+  thead th[data-sort]:hover{background:var(--surface2);color:var(--text);}
+  /* Column group headers */
+  thead tr.group-header th{background:var(--surface2);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:5px 12px;border-bottom:1px solid var(--border);text-align:center;}
+  thead tr.group-header th:first-child,thead tr.group-header th:nth-child(2){text-align:left;}
+  tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s;}
+  tbody tr:hover{background:#fff8f6;}
+  tbody tr.selected{background:#fff0ed;}
+  tbody tr:last-child{border-bottom:none;}
+  td{padding:9px 12px;text-align:right;color:var(--text);}
+  td:first-child,td:nth-child(2){text-align:left;}
+
+  /* BADGES */
+  .rb{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;white-space:nowrap;}
+  .rb-col{background:#EBF5FF;color:#1565C0;}
+  .rb-mex{background:#F5EEFF;color:#6A1B9A;}
+  .rb-peru{background:#EDFAF7;color:#00695C;}
+  .rb-mia{background:var(--orange-pale);color:var(--orange);}
+  .dpos{color:var(--green);font-weight:700;font-size:11px;}
+  .dneg{color:var(--red);font-weight:700;font-size:11px;}
+  .dneu{color:var(--text3);font-weight:500;font-size:11px;}
+  .badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700;}
+  .badge-alert{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);}
+  .badge-ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+  .num-hi{font-weight:800;font-size:12px;}
+  .num-red{color:var(--red);font-weight:700;}
+
+  /* DETAIL PANEL */
+  .detail-panel{background:#fff;border:1.5px solid var(--orange);border-radius:var(--radius);margin-bottom:16px;display:none;box-shadow:var(--shadow);}
+  .detail-panel.visible{display:block;}
+  .detail-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--orange-pale);}
+  .detail-header h3{font-size:14px;font-weight:800;color:var(--text);}
+  .detail-header h3 em{color:var(--orange);font-style:normal;}
+  .detail-close{background:none;border:none;color:var(--text3);font-size:14px;cursor:pointer;padding:4px 8px;border-radius:4px;font-family:inherit;font-weight:600;}
+  .detail-close:hover{background:var(--orange-mid);color:var(--orange);}
+  .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:16px 20px;}
+  .detail-block{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;}
+  .detail-block-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:5px;}
+  .detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:4px 0;gap:8px;}
+  .detail-key{font-size:11px;color:var(--text2);flex:1;}
+  .detail-val{font-size:11px;font-weight:700;color:var(--text);text-align:right;max-width:180px;word-break:break-word;}
+
+  /* SIDE */
+  .side-col{display:flex;flex-direction:column;gap:12px;}
+  .rank-list{padding:4px 16px 14px;}
+  .rank-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);}
+  .rank-item:last-child{border-bottom:none;}
+  .rank-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;}
+  .rank-top .rank-num{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+  .rank-bot .rank-num{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);}
+  .rank-name{font-size:11px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .rank-val{font-size:12px;font-weight:800;}
+  .rank-bar{width:50px;height:4px;background:var(--surface3);border-radius:2px;flex-shrink:0;}
+  .rank-bar-fill{height:100%;border-radius:2px;}
+  .alert-list{padding:4px 16px 14px;max-height:340px;overflow-y:auto;}
+  .alert-item{padding:9px 0;border-bottom:1px solid var(--border);}
+  .alert-item:last-child{border-bottom:none;}
+  .alert-prop{font-size:11px;font-weight:700;color:var(--text);margin-bottom:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .alert-msg{font-size:10px;line-height:1.5;margin-top:2px;}
+  .alert-msg.crit{color:var(--red);}
+  .alert-msg.warn{color:var(--amber);}
+  .alert-msg.info{color:var(--teal);}
+
+  /* FOOTER */
+  .footer{padding:12px 28px;border-top:1px solid var(--border);background:#fff;color:var(--text3);font-size:10px;display:flex;justify-content:space-between;align-items:center;}
+
+  ::-webkit-scrollbar{width:5px;height:5px;}
+  ::-webkit-scrollbar-track{background:var(--surface);}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+  ::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+  .empty-alerts{color:var(--green);padding:16px;text-align:center;font-size:12px;font-weight:600;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">
+    <div>
+      <div class="header-brand-name">Viajero <span>Hostels</span></div>
+      <div class="header-brand-sub">PnL Performance Dashboard · 2026</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-tag">Enero / Febrero 2026</span>
+    <span class="header-tag">29 Propiedades</span>
+    <span class="header-tag">KPI Staff = 20%</span>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-group">
+    <span class="toolbar-label">Vista</span>
+    <div class="btn-toggle">
+      <button id="btnBvB" class="active" onclick="setView('bvb')">Feb vs Budget</button>
+      <button id="btnEvF" onclick="setView('evf')">Ene vs Feb</button>
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="toolbar-group">
+    <span class="toolbar-label">Modo</span>
+    <div class="btn-mode">
+      <button id="btnPnL" class="active" onclick="setMode('pnl')">P&L</button>
+      <button id="btnRev" onclick="setMode('rev')">Revenue</button>
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="toolbar-group">
+    <span class="toolbar-label">Región</span>
+    <select id="filterRegion" onchange="applyFilters()">
+      <option value="">Todas las regiones</option>
+      <option value="Colombia">🇨🇴 Colombia</option>
+      <option value="Méx & CA">🇲🇽 México & CA</option>
+      <option value="Perú/EC/Sur">🦙 Perú / EC / Sur</option>
+      <option value="Miami">🇺🇸 Miami</option>
+    </select>
+  </div>
+  <div class="toolbar-group">
+    <span class="toolbar-label">Estado</span>
+    <select id="filterStatus" onchange="applyFilters()">
+      <option value="">Todos</option>
+      <option value="alerta">✗ Solo alertas</option>
+      <option value="ok">✓ Solo OK</option>
+    </select>
+  </div>
+  <span id="countLabel" class="count-pill" style="margin-left:auto">29 propiedades</span>
+</div>
+
+<div class="main">
+  <div id="kpiGrid" class="kpi-grid"></div>
+
+  <div id="detailPanel" class="detail-panel">
+    <div class="detail-header">
+      <h3 id="detailTitle">Propiedad</h3>
+      <button class="detail-close" onclick="closeDetail()">✕ cerrar</button>
+    </div>
+    <div id="detailContent" class="detail-grid"></div>
+  </div>
+
+  <div class="content-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title"><span class="panel-title-dot"></span><span id="tableTitle">Snapshot Feb vs Presupuesto</span></span>
+        <span class="panel-meta">Clic en fila para detalle · Clic en columna para ordenar</span>
+      </div>
+      <div class="table-wrap">
+        <table id="mainTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="side-col">
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">🏆 Top 5 · EBITDAR Margin</span></div>
+        <div id="rankTop" class="rank-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">⚠ Bottom 5 · EBITDAR Margin</span></div>
+        <div id="rankBot" class="rank-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">🚨 Alertas activas</span>
+          <span id="alertCount" class="panel-meta"></span>
+        </div>
+        <div id="alertList" class="alert-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span>PnL Performance Dashboard 2026 · Viajero Hostel Network · Solo visualización — toda la lógica vive en Excel</span>
+  <span id="footerCount"></span>
+</div>
+
+<script>
+const RAW = [{"property":"GETSEMANI","region":"Colombia","bvb":{"ti_feb":148278,"ti_bud":139548,"ti_dpct":6.3,"aloj_feb":104168,"aloj_bud":91822,"aloj_dpct":13.4,"fb_feb":39223,"fb_bud":42317,"fb_dpct":-7.3,"ot_feb":4887,"ot_bud":5410,"ot_dpct":-9.7,"staff_pct_feb":16.2,"staff_pct_bud":19.8,"fc_pct_feb":27.4,"fc_pct_bud":30.2,"mant_feb":2067,"mant_bud":1653,"mant_dpct":25.0,"exp_feb":1855,"exp_bud":2356,"exp_dpct":-21.3,"ebitdar_feb":74220,"ebitdar_bud":68659,"ebitdar_dpct":8.1,"ebitdar_mg_feb":50.1,"ebitdar_mg_bud":49.2,"ebitda_feb":38847,"ebitda_bud":37059,"alert_staff":"— OK: 16.2% bajo KPI 20%","alert_fc":"—","alert_mant":"↗ Mant +25% — ¿puntual o estructural?","alert_exp":"—","coherencia":"✓ OK","staff_feb":24051,"staff_ene":31374},"evf":{"ti_feb":148278,"ti_ene":171756,"ti_dpct":-13.7,"aloj_feb":104168,"aloj_ene":123114,"aloj_dpct":-15.4,"fb_feb":39223,"fb_ene":42560,"fb_dpct":-7.8,"ot_feb":4887,"ot_ene":6082,"ot_dpct":-19.6,"staff_pct_feb":16.2,"staff_pct_ene":18.3,"fc_pct_feb":27.4,"fc_pct_ene":30.0,"mant_feb":2067,"mant_ene":3343,"mant_dpct":-38.2,"exp_feb":1855,"exp_ene":1383,"exp_dpct":34.2,"ebitdar_feb":74220,"ebitdar_ene":85883,"ebitdar_dpct":-13.6,"ebitdar_mg_feb":50.1,"ebitdar_mg_ene":50.0,"ebitda_feb":38847,"ebitda_ene":50767,"alert_staff":"— OK: 16.2% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +34% SIN RETORNO — A&B -780%","coherencia":"✗ ALERTA","staff_feb":24051,"staff_ene":31374},"rev":{"occ_ene":85.0,"occ_feb":89.1,"occ_dpct":4.8,"adr_ene":53.52,"adr_feb":48.87,"adr_dpct":-8.7,"revpar_ene":45.49,"revpar_feb":43.54,"revpar_dpct":-4.3,"tnc_ene":13.54,"tnc_feb":13.03,"tnc_dpct":-3.7,"driver":"→ RevPAR estable (-4%)"}},{"property":"LA FORTUNA","region":"Méx & CA","bvb":{"ti_feb":118194,"ti_bud":45781,"ti_dpct":158.2,"aloj_feb":81656,"aloj_bud":24924,"aloj_dpct":227.6,"fb_feb":16047,"fb_bud":13239,"fb_dpct":21.2,"ot_feb":20491,"ot_bud":7617,"ot_dpct":169.0,"staff_pct_feb":20.4,"staff_pct_bud":45.9,"fc_pct_feb":35.2,"fc_pct_bud":32.0,"mant_feb":742,"mant_bud":6193,"mant_dpct":-88.0,"exp_feb":482,"exp_bud":2027,"exp_dpct":-76.2,"ebitdar_feb":47733,"ebitdar_bud":-8785,"ebitdar_dpct":643.3,"ebitdar_mg_feb":40.4,"ebitdar_mg_bud":-19.2,"ebitda_feb":28788,"ebitda_bud":-27532,"alert_staff":"↗ STAFF 20.4% — supera KPI 20% (+0.4%pp); revisar dotación","alert_fc":"✓ Costo A&B sube justificado: F&B +2120%","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":24165,"staff_ene":26226},"evf":{"ti_feb":118194,"ti_ene":108833,"ti_dpct":8.6,"aloj_feb":81656,"aloj_ene":79803,"aloj_dpct":2.3,"fb_feb":16047,"fb_ene":10788,"fb_dpct":48.8,"ot_feb":20491,"ot_ene":18242,"ot_dpct":12.3,"staff_pct_feb":20.4,"staff_pct_ene":24.1,"fc_pct_feb":35.2,"fc_pct_ene":22.0,"mant_feb":742,"mant_ene":1360,"mant_dpct":-45.5,"exp_feb":482,"exp_ene":3514,"exp_dpct":-86.3,"ebitdar_feb":47733,"ebitdar_ene":38836,"ebitdar_dpct":22.9,"ebitdar_mg_feb":40.4,"ebitdar_mg_ene":35.7,"ebitda_feb":28788,"ebitda_ene":20300,"alert_staff":"↗ STAFF 20.4% — supera KPI 20% (+0.4%pp); revisar dotación","alert_fc":"✓ Costo A&B sube justificado: F&B +4880%","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":24165,"staff_ene":26226},"rev":{"occ_ene":61.2,"occ_feb":64.9,"occ_dpct":6.1,"adr_ene":38.57,"adr_feb":41.38,"adr_dpct":7.3,"revpar_ene":23.6,"revpar_feb":26.86,"revpar_dpct":13.8,"tnc_ene":4.17,"tnc_feb":8.59,"tnc_dpct":106.2,"driver":"✓ RevPAR +14% (mix ADR/OCC equilibrado)"}},{"property":"SAN JOSE","region":"Méx & CA","bvb":{"ti_feb":73347,"ti_bud":117067,"ti_dpct":-37.3,"aloj_feb":56795,"aloj_bud":58391,"aloj_dpct":-2.7,"fb_feb":11269,"fb_bud":37259,"fb_dpct":-69.8,"ot_feb":5283,"ot_bud":21417,"ot_dpct":-75.3,"staff_pct_feb":39.2,"staff_pct_bud":22.4,"fc_pct_feb":47.1,"fc_pct_bud":35.0,"mant_feb":860,"mant_bud":4053,"mant_dpct":-78.8,"exp_feb":898,"exp_bud":2027,"exp_dpct":-55.7,"ebitdar_feb":8414,"ebitdar_bud":40405,"ebitdar_dpct":-79.2,"ebitdar_mg_feb":11.5,"ebitdar_mg_bud":34.5,"ebitda_feb":-4711,"ebitda_bud":22672,"alert_staff":"⚠ STAFF 39.2% — supera KPI 20% (+19.2%pp) con ingresos -3730% bajo ref","alert_fc":"⚠ FOOD COST 47.1% CRÍTICO","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":28738,"staff_ene":27592},"evf":{"ti_feb":73347,"ti_ene":79972,"ti_dpct":-8.3,"aloj_feb":56795,"aloj_ene":59789,"aloj_dpct":-5.0,"fb_feb":11269,"fb_ene":12827,"fb_dpct":-12.1,"ot_feb":5283,"ot_ene":7355,"ot_dpct":-28.2,"staff_pct_feb":39.2,"staff_pct_ene":34.5,"fc_pct_feb":47.1,"fc_pct_ene":26.4,"mant_feb":860,"mant_ene":3384,"mant_dpct":-74.6,"exp_feb":898,"exp_ene":855,"exp_dpct":5.1,"ebitdar_feb":8414,"ebitdar_ene":15172,"ebitdar_dpct":-44.5,"ebitdar_mg_feb":11.5,"ebitdar_mg_ene":19.0,"ebitda_feb":-4711,"ebitda_ene":2053,"alert_staff":"⚠ STAFF 39.2% — supera KPI 20% (+19.2%pp) con ingresos -830% bajo ref","alert_fc":"⚠ FOOD COST 47.1% CRÍTICO","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":28738,"staff_ene":27592},"rev":{"occ_ene":62.2,"occ_feb":65.4,"occ_dpct":5.0,"adr_ene":27.89,"adr_feb":29.08,"adr_dpct":4.3,"revpar_ene":17.36,"revpar_feb":19.01,"revpar_dpct":9.5,"tnc_ene":4.27,"tnc_feb":4.83,"tnc_dpct":13.1,"driver":"✓ RevPAR +10% (mix ADR/OCC equilibrado)"}},{"property":"CASCO VIEJO PANAMA","region":"Méx & CA","bvb":{"ti_feb":144379,"ti_bud":65801,"ti_dpct":119.4,"aloj_feb":123563,"aloj_bud":52276,"aloj_dpct":136.4,"fb_feb":-486,"fb_bud":4047,"fb_dpct":-112.0,"ot_feb":21303,"ot_bud":9478,"ot_dpct":124.8,"staff_pct_feb":21.0,"staff_pct_bud":31.8,"fc_pct_feb":-394.0,"fc_pct_bud":38.0,"mant_feb":4933,"mant_bud":2605,"mant_dpct":89.3,"exp_feb":1689,"exp_bud":1303,"exp_dpct":29.6,"ebitdar_feb":61473,"ebitdar_bud":13375,"ebitdar_dpct":359.6,"ebitdar_mg_feb":42.6,"ebitdar_mg_bud":20.3,"ebitda_feb":34473,"ebitda_bud":-13625,"alert_staff":"↗ STAFF 21.0% — supera KPI 20% (+1.0%pp); revisar dotación","alert_fc":"⚠ COSTO A&B excede ref +25% pero F&B -11200%","alert_mant":"↗ Mant +89% — ¿puntual o estructural?","alert_exp":"⚠ Exp +30% SIN RETORNO — A&B -11200%","coherencia":"✗ ALERTA","staff_feb":30313,"staff_ene":23885},"evf":{"ti_feb":144379,"ti_ene":146116,"ti_dpct":-1.2,"aloj_feb":123563,"aloj_ene":121346,"aloj_dpct":1.8,"fb_feb":-486,"fb_ene":6944,"fb_dpct":-107.0,"ot_feb":21303,"ot_ene":17826,"ot_dpct":19.5,"staff_pct_feb":21.0,"staff_pct_ene":16.3,"fc_pct_feb":-394.0,"fc_pct_ene":43.1,"mant_feb":4933,"mant_ene":2026,"mant_dpct":143.5,"exp_feb":1689,"exp_ene":751,"exp_dpct":124.8,"ebitdar_feb":61473,"ebitdar_ene":61298,"ebitdar_dpct":0.3,"ebitdar_mg_feb":42.6,"ebitdar_mg_ene":42.0,"ebitda_feb":34473,"ebitda_ene":34298,"alert_staff":"⚠ STAFF 21.0% — supera KPI 20% (+1.0%pp) con ingresos -120% bajo ref","alert_fc":"—","alert_mant":"↗ Mant +144% — ¿puntual o estructural?","alert_exp":"⚠ Exp +125% SIN RETORNO — A&B -10700%","coherencia":"✗ ALERTA","staff_feb":30313,"staff_ene":23885},"rev":{"occ_ene":74.0,"occ_feb":79.2,"occ_dpct":7.0,"adr_ene":37.69,"adr_feb":38.68,"adr_dpct":2.6,"revpar_ene":27.88,"revpar_feb":30.62,"revpar_dpct":9.8,"tnc_ene":0.76,"tnc_feb":0.44,"tnc_dpct":-42.3,"driver":"↗ Volumen: OCC +7% lidera RevPAR +10%"}},{"property":"QUITO","region":"Perú/EC/Sur","bvb":{"ti_feb":33623,"ti_bud":30248,"ti_dpct":11.2,"aloj_feb":22284,"aloj_bud":19623,"aloj_dpct":13.6,"fb_feb":10148,"fb_bud":9241,"fb_dpct":9.8,"ot_feb":1191,"ot_bud":1384,"ot_dpct":-14.0,"staff_pct_feb":31.8,"staff_pct_bud":30.5,"fc_pct_feb":50.4,"fc_pct_bud":41.0,"mant_feb":980,"mant_bud":1172,"mant_dpct":-16.4,"exp_feb":586,"exp_bud":310,"exp_dpct":89.2,"ebitdar_feb":7815,"ebitdar_bud":8032,"ebitdar_dpct":-2.7,"ebitdar_mg_feb":23.2,"ebitdar_mg_bud":26.6,"ebitda_feb":2815,"ebitda_bud":3032,"alert_staff":"↗ STAFF 31.8% — supera KPI 20% (+11.8%pp); revisar dotación","alert_fc":"⚠ FOOD COST 50.4% CRÍTICO","alert_mant":"—","alert_exp":"✓ Exp +89% coherente: A&B +980%","coherencia":"✗ ALERTA","staff_feb":10678,"staff_ene":10427},"evf":{"ti_feb":33623,"ti_ene":39434,"ti_dpct":-14.7,"aloj_feb":22284,"aloj_ene":22310,"aloj_dpct":-0.1,"fb_feb":10148,"fb_ene":13028,"fb_dpct":-22.1,"ot_feb":1191,"ot_ene":4095,"ot_dpct":-70.9,"staff_pct_feb":31.8,"staff_pct_ene":26.4,"fc_pct_feb":50.4,"fc_pct_ene":30.7,"mant_feb":980,"mant_ene":693,"mant_dpct":41.4,"exp_feb":586,"exp_ene":70,"exp_dpct":736.4,"ebitdar_feb":7815,"ebitdar_ene":16311,"ebitdar_dpct":-52.1,"ebitdar_mg_feb":23.2,"ebitdar_mg_ene":41.4,"ebitda_feb":2815,"ebitda_ene":11311,"alert_staff":"⚠ STAFF 31.8% — supera KPI 20% (+11.8%pp) con ingresos -1470% bajo ref","alert_fc":"⚠ FOOD COST 50.4% CRÍTICO","alert_mant":"⚠ Mant +41% sobre ref con ingresos bajos","alert_exp":"⚠ Exp +736% SIN RETORNO — A&B -2210%","coherencia":"✗ ALERTA","staff_feb":10678,"staff_ene":10427},"rev":{"occ_ene":47.1,"occ_feb":42.2,"occ_dpct":-10.3,"adr_ene":16.85,"adr_feb":17.8,"adr_dpct":5.6,"revpar_ene":7.94,"revpar_feb":7.52,"revpar_dpct":-5.3,"tnc_ene":5.78,"tnc_feb":6.57,"tnc_dpct":13.7,"driver":"⚠ RevPAR cae -5%: OCC -10% arrastra"}},{"property":"AREQUIPA","region":"Perú/EC/Sur","bvb":{"ti_feb":39725,"ti_bud":55070,"ti_dpct":-27.9,"aloj_feb":18712,"aloj_bud":28890,"aloj_dpct":-35.2,"fb_feb":15490,"fb_bud":19248,"fb_dpct":-19.5,"ot_feb":5523,"ot_bud":6932,"ot_dpct":-20.3,"staff_pct_feb":30.2,"staff_pct_bud":32.0,"fc_pct_feb":32.3,"fc_pct_bud":32.0,"mant_feb":491,"mant_bud":583,"mant_dpct":-15.7,"exp_feb":1421,"exp_bud":1581,"exp_dpct":-10.2,"ebitdar_feb":6553,"ebitdar_bud":12833,"ebitdar_dpct":-48.9,"ebitdar_mg_feb":16.5,"ebitdar_mg_bud":23.3,"ebitda_feb":-3864,"ebitda_bud":2749,"alert_staff":"⚠ STAFF 30.2% — supera KPI 20% (+10.2%pp) con ingresos -2790% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":12001,"staff_ene":12710},"evf":{"ti_feb":39725,"ti_ene":57112,"ti_dpct":-30.4,"aloj_feb":18712,"aloj_ene":25737,"aloj_dpct":-27.3,"fb_feb":15490,"fb_ene":23902,"fb_dpct":-35.2,"ot_feb":5523,"ot_ene":7474,"ot_dpct":-26.1,"staff_pct_feb":30.2,"staff_pct_ene":22.3,"fc_pct_feb":32.3,"fc_pct_ene":31.3,"mant_feb":491,"mant_ene":1615,"mant_dpct":-69.6,"exp_feb":1421,"exp_ene":1178,"exp_dpct":20.6,"ebitdar_feb":6553,"ebitdar_ene":16020,"ebitdar_dpct":-59.1,"ebitdar_mg_feb":16.5,"ebitdar_mg_ene":28.0,"ebitda_feb":-3864,"ebitda_ene":5603,"alert_staff":"⚠ STAFF 30.2% — supera KPI 20% (+10.2%pp) con ingresos -3040% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +21% SIN RETORNO — A&B -3520%","coherencia":"✗ ALERTA","staff_feb":12001,"staff_ene":12710},"rev":{"occ_ene":55.2,"occ_feb":44.0,"occ_dpct":-20.3,"adr_ene":14.96,"adr_feb":14.27,"adr_dpct":-4.6,"revpar_ene":8.26,"revpar_feb":6.29,"revpar_dpct":-23.9,"tnc_ene":10.09,"tnc_feb":9.72,"tnc_dpct":-3.7,"driver":"⚠ RevPAR cae -24%: OCC -20% arrastra"}},{"property":"HUACACHINA","region":"Perú/EC/Sur","bvb":{"ti_feb":118478,"ti_bud":163662,"ti_dpct":-27.6,"aloj_feb":43076,"aloj_bud":57664,"aloj_dpct":-25.3,"fb_feb":69404,"fb_bud":93873,"fb_dpct":-26.1,"ot_feb":5997,"ot_bud":12124,"ot_dpct":-50.5,"staff_pct_feb":19.4,"staff_pct_bud":17.8,"fc_pct_feb":27.9,"fc_pct_bud":32.0,"mant_feb":3249,"mant_bud":2226,"mant_dpct":45.9,"exp_feb":5296,"exp_bud":3426,"exp_dpct":54.6,"ebitdar_feb":41119,"ebitdar_bud":67226,"ebitdar_dpct":-38.8,"ebitdar_mg_feb":34.7,"ebitdar_mg_bud":41.1,"ebitda_feb":19691,"ebitda_bud":46498,"alert_staff":"— OK: 19.4% bajo KPI 20%","alert_fc":"—","alert_mant":"⚠ Mant +46% sobre ref con ingresos bajos","alert_exp":"⚠ Exp +55% SIN RETORNO — A&B -2610%","coherencia":"✗ ALERTA","staff_feb":23013,"staff_ene":21802},"evf":{"ti_feb":118478,"ti_ene":138547,"ti_dpct":-14.5,"aloj_feb":43076,"aloj_ene":49294,"aloj_dpct":-12.6,"fb_feb":69404,"fb_ene":81674,"fb_dpct":-15.0,"ot_feb":5997,"ot_ene":7580,"ot_dpct":-20.9,"staff_pct_feb":19.4,"staff_pct_ene":15.7,"fc_pct_feb":27.9,"fc_pct_ene":28.7,"mant_feb":3249,"mant_ene":3740,"mant_dpct":-13.1,"exp_feb":5296,"exp_ene":3312,"exp_dpct":59.9,"ebitdar_feb":41119,"ebitdar_ene":59552,"ebitdar_dpct":-31.0,"ebitdar_mg_feb":34.7,"ebitdar_mg_ene":43.0,"ebitda_feb":19691,"ebitda_ene":38124,"alert_staff":"— OK: 19.4% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +60% SIN RETORNO — A&B -1500%","coherencia":"✗ ALERTA","staff_feb":23013,"staff_ene":21802},"rev":{"occ_ene":44.4,"occ_feb":42.5,"occ_dpct":-4.4,"adr_ene":25.59,"adr_feb":24.63,"adr_dpct":-3.7,"revpar_ene":11.37,"revpar_feb":10.46,"revpar_dpct":-8.0,"tnc_ene":29.73,"tnc_feb":27.98,"tnc_dpct":-5.9,"driver":"⚠ RevPAR cae -8%: OCC -4% arrastra"}},{"property":"PARACAS","region":"Perú/EC/Sur","bvb":{"ti_feb":130623,"ti_bud":151207,"ti_dpct":-13.6,"aloj_feb":44361,"aloj_bud":77093,"aloj_dpct":-42.5,"fb_feb":78745,"fb_bud":66422,"fb_dpct":18.6,"ot_feb":7518,"ot_bud":7691,"ot_dpct":-2.3,"staff_pct_feb":15.3,"staff_pct_bud":17.3,"fc_pct_feb":29.5,"fc_pct_bud":33.0,"mant_feb":3815,"mant_bud":3467,"mant_dpct":10.0,"exp_feb":2590,"exp_bud":1521,"exp_dpct":70.2,"ebitdar_feb":50199,"ebitdar_bud":67038,"ebitdar_dpct":-25.1,"ebitdar_mg_feb":38.4,"ebitdar_mg_bud":44.3,"ebitda_feb":42825,"ebitda_bud":48452,"alert_staff":"— OK: 15.3% bajo KPI 20%","alert_fc":"✓ Costo A&B sube justificado: F&B +1860%","alert_mant":"—","alert_exp":"✓ Exp +70% coherente: A&B +1860%","coherencia":"✓ OK","staff_feb":20012,"staff_ene":19418},"evf":{"ti_feb":130623,"ti_ene":136013,"ti_dpct":-4.0,"aloj_feb":44361,"aloj_ene":43023,"aloj_dpct":3.1,"fb_feb":78745,"fb_ene":83021,"fb_dpct":-5.2,"ot_feb":7518,"ot_ene":9969,"ot_dpct":-24.6,"staff_pct_feb":15.3,"staff_pct_ene":14.3,"fc_pct_feb":29.5,"fc_pct_ene":32.9,"mant_feb":3815,"mant_ene":3051,"mant_dpct":25.1,"exp_feb":2590,"exp_ene":1665,"exp_dpct":55.5,"ebitdar_feb":50199,"ebitdar_ene":51893,"ebitdar_dpct":-3.3,"ebitdar_mg_feb":38.4,"ebitdar_mg_ene":38.2,"ebitda_feb":42825,"ebitda_ene":44534,"alert_staff":"— OK: 15.3% bajo KPI 20%","alert_fc":"—","alert_mant":"↗ Mant +25% — ¿puntual o estructural?","alert_exp":"⚠ Exp +56% SIN RETORNO — A&B -520%","coherencia":"✗ ALERTA","staff_feb":20012,"staff_ene":19418},"rev":{"occ_ene":54.0,"occ_feb":48.1,"occ_dpct":-11.0,"adr_ene":25.89,"adr_feb":30.68,"adr_dpct":18.5,"revpar_ene":13.99,"revpar_feb":14.75,"revpar_dpct":5.5,"tnc_ene":38.68,"tnc_feb":42.25,"tnc_dpct":9.2,"driver":"✓ Precio: ADR +18% lidera RevPAR +5%"}},{"property":"LIMA","region":"Perú/EC/Sur","bvb":{"ti_feb":137596,"ti_bud":125974,"ti_dpct":9.2,"aloj_feb":48781,"aloj_bud":52460,"aloj_dpct":-7.0,"fb_feb":79071,"fb_bud":65286,"fb_dpct":21.1,"ot_feb":9744,"ot_bud":8228,"ot_dpct":18.4,"staff_pct_feb":14.6,"staff_pct_bud":18.1,"fc_pct_feb":24.3,"fc_pct_bud":27.0,"mant_feb":3749,"mant_bud":3031,"mant_dpct":23.7,"exp_feb":4845,"exp_bud":3778,"exp_dpct":28.2,"ebitdar_feb":62938,"ebitdar_bud":48609,"ebitdar_dpct":29.5,"ebitdar_mg_feb":45.7,"ebitdar_mg_bud":38.6,"ebitda_feb":42223,"ebitda_bud":26749,"alert_staff":"— OK: 14.6% bajo KPI 20%","alert_fc":"✓ Costo A&B sube justificado: F&B +2110%","alert_mant":"↗ Mant +24% — ¿puntual o estructural?","alert_exp":"✓ Exp +28% coherente: A&B +2110%","coherencia":"✓ OK","staff_feb":20085,"staff_ene":18434},"evf":{"ti_feb":137596,"ti_ene":141885,"ti_dpct":-3.0,"aloj_feb":48781,"aloj_ene":47689,"aloj_dpct":2.3,"fb_feb":79071,"fb_ene":82882,"fb_dpct":-4.6,"ot_feb":9744,"ot_ene":11315,"ot_dpct":-13.9,"staff_pct_feb":14.6,"staff_pct_ene":13.0,"fc_pct_feb":24.3,"fc_pct_ene":20.5,"mant_feb":3749,"mant_ene":2657,"mant_dpct":41.1,"exp_feb":4845,"exp_ene":4131,"exp_dpct":17.3,"ebitdar_feb":62938,"ebitdar_ene":76549,"ebitdar_dpct":-17.8,"ebitdar_mg_feb":45.7,"ebitdar_mg_ene":54.0,"ebitda_feb":42223,"ebitda_ene":55834,"alert_staff":"— OK: 14.6% bajo KPI 20%","alert_fc":"⚠ COSTO A&B excede ref +13% pero F&B -460%","alert_mant":"↗ Mant +41% — ¿puntual o estructural?","alert_exp":"↗ Exp +17% — A&B flat; monitorear","coherencia":"✗ ALERTA","staff_feb":20085,"staff_ene":18434},"rev":{"occ_ene":79.2,"occ_feb":72.3,"occ_dpct":-8.8,"adr_ene":18.28,"adr_feb":18.35,"adr_dpct":0.4,"revpar_ene":14.48,"revpar_feb":13.27,"revpar_dpct":-8.4,"tnc_ene":23.36,"tnc_feb":28.25,"tnc_dpct":20.9,"driver":"⚠ RevPAR cae -8%: OCC -9% arrastra"}},{"property":"CUSCO","region":"Perú/EC/Sur","bvb":{"ti_feb":100839,"ti_bud":124566,"ti_dpct":-19.0,"aloj_feb":54633,"aloj_bud":76939,"aloj_dpct":-29.0,"fb_feb":32815,"fb_bud":34327,"fb_dpct":-4.4,"ot_feb":13390,"ot_bud":13300,"ot_dpct":0.7,"staff_pct_feb":22.2,"staff_pct_bud":22.9,"fc_pct_feb":36.3,"fc_pct_bud":32.0,"mant_feb":1888,"mant_bud":1541,"mant_dpct":22.6,"exp_feb":1751,"exp_bud":1753,"exp_dpct":-0.1,"ebitdar_feb":32011,"ebitdar_bud":47812,"ebitdar_dpct":-33.0,"ebitdar_mg_feb":31.7,"ebitdar_mg_bud":38.4,"ebitda_feb":10972,"ebitda_bud":27803,"alert_staff":"⚠ STAFF 22.2% — supera KPI 20% (+2.2%pp) con ingresos -1900% bajo ref","alert_fc":"⚠ COSTO A&B excede ref +8% pero F&B -440%","alert_mant":"⚠ Mant +23% sobre ref con ingresos bajos","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":22345,"staff_ene":23730},"evf":{"ti_feb":100839,"ti_ene":160131,"ti_dpct":-37.0,"aloj_feb":54633,"aloj_ene":93343,"aloj_dpct":-41.5,"fb_feb":32815,"fb_ene":48615,"fb_dpct":-32.5,"ot_feb":13390,"ot_ene":18173,"ot_dpct":-26.3,"staff_pct_feb":22.2,"staff_pct_ene":14.8,"fc_pct_feb":36.3,"fc_pct_ene":33.5,"mant_feb":1888,"mant_ene":2527,"mant_dpct":-25.3,"exp_feb":1751,"exp_ene":2276,"exp_dpct":-23.1,"ebitdar_feb":32011,"ebitdar_ene":71729,"ebitdar_dpct":-55.4,"ebitdar_mg_feb":31.7,"ebitdar_mg_ene":44.8,"ebitda_feb":10972,"ebitda_ene":50691,"alert_staff":"⚠ STAFF 22.2% — supera KPI 20% (+2.2%pp) con ingresos -3700% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":22345,"staff_ene":23730},"rev":{"occ_ene":69.8,"occ_feb":48.9,"occ_dpct":-30.0,"adr_ene":21.74,"adr_feb":20.18,"adr_dpct":-7.2,"revpar_ene":15.18,"revpar_feb":9.86,"revpar_dpct":-35.0,"tnc_ene":9.35,"tnc_feb":10.09,"tnc_dpct":7.9,"driver":"⚠ RevPAR cae -35%: OCC -30% arrastra"}},{"property":"MIAMI","region":"Miami","bvb":{"ti_feb":404167,"ti_bud":408789,"ti_dpct":-1.1,"aloj_feb":310652,"aloj_bud":311566,"aloj_dpct":-0.3,"fb_feb":0,"fb_bud":0,"fb_dpct":0,"ot_feb":93515,"ot_bud":97223,"ot_dpct":-3.8,"staff_pct_feb":18.0,"staff_pct_bud":15.8,"fc_pct_feb":0.0,"fc_pct_bud":0.0,"mant_feb":6032,"mant_bud":5183,"mant_dpct":16.4,"exp_feb":115,"exp_bud":250,"exp_dpct":-53.8,"ebitdar_feb":218406,"ebitdar_bud":215873,"ebitdar_dpct":1.2,"ebitdar_mg_feb":54.0,"ebitdar_mg_bud":52.8,"ebitda_feb":100127,"ebitda_bud":97786,"alert_staff":"— OK: 18.0% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":72749,"staff_ene":63518},"evf":{"ti_feb":404167,"ti_ene":391565,"ti_dpct":3.2,"aloj_feb":310652,"aloj_ene":296956,"aloj_dpct":4.6,"fb_feb":0,"fb_ene":0,"fb_dpct":0,"ot_feb":93515,"ot_ene":94609,"ot_dpct":-1.2,"staff_pct_feb":18.0,"staff_pct_ene":16.2,"fc_pct_feb":0.0,"fc_pct_ene":0.0,"mant_feb":6032,"mant_ene":2691,"mant_dpct":124.2,"exp_feb":115,"exp_ene":146,"exp_dpct":-20.8,"ebitdar_feb":218406,"ebitdar_ene":208465,"ebitdar_dpct":4.8,"ebitdar_mg_feb":54.0,"ebitdar_mg_ene":53.2,"ebitda_feb":100127,"ebitda_ene":90186,"alert_staff":"⚠ STAFF sube +15% — desproporcionado vs ingresos; feb: 18.0% vs KPI 20%","alert_fc":"—","alert_mant":"↗ Mant +124% — ¿puntual o estructural?","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":72749,"staff_ene":63518},"rev":{"occ_ene":86.6,"occ_feb":87.0,"occ_dpct":0.4,"adr_ene":63.52,"adr_feb":73.35,"adr_dpct":15.5,"revpar_ene":55.02,"revpar_feb":63.78,"revpar_dpct":15.9,"tnc_ene":0.0,"tnc_feb":0.0,"tnc_dpct":0,"driver":"✓ Precio: ADR +15% lidera RevPAR +16%"}},{"property":"BACALAR","region":"Méx & CA","bvb":{"ti_feb":55148,"ti_bud":65868,"ti_dpct":-16.3,"aloj_feb":38879,"aloj_bud":54642,"aloj_dpct":-28.8,"fb_feb":10383,"fb_bud":8635,"fb_dpct":20.2,"ot_feb":5885,"ot_bud":2591,"ot_dpct":127.2,"staff_pct_feb":33.1,"staff_pct_bud":36.9,"fc_pct_feb":33.4,"fc_pct_bud":32.0,"mant_feb":401,"mant_bud":1067,"mant_dpct":-62.4,"exp_feb":368,"exp_bud":889,"exp_dpct":-58.6,"ebitdar_feb":18709,"ebitdar_bud":16247,"ebitdar_dpct":15.2,"ebitdar_mg_feb":33.9,"ebitdar_mg_bud":24.7,"ebitda_feb":14688,"ebitda_bud":11750,"alert_staff":"⚠ STAFF 33.1% — supera KPI 20% (+13.1%pp) con ingresos -1630% bajo ref","alert_fc":"✓ Costo A&B sube justificado: F&B +2020%","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":18266,"staff_ene":15919},"evf":{"ti_feb":55148,"ti_ene":64902,"ti_dpct":-15.0,"aloj_feb":38879,"aloj_ene":47078,"aloj_dpct":-17.4,"fb_feb":10383,"fb_ene":10797,"fb_dpct":-3.8,"ot_feb":5885,"ot_ene":7028,"ot_dpct":-16.3,"staff_pct_feb":33.1,"staff_pct_ene":24.5,"fc_pct_feb":33.4,"fc_pct_ene":44.8,"mant_feb":401,"mant_ene":1287,"mant_dpct":-68.8,"exp_feb":368,"exp_ene":917,"exp_dpct":-59.9,"ebitdar_feb":18709,"ebitdar_ene":25917,"ebitdar_dpct":-27.8,"ebitdar_mg_feb":33.9,"ebitdar_mg_ene":39.9,"ebitda_feb":14688,"ebitda_ene":21935,"alert_staff":"⚠ STAFF 33.1% — supera KPI 20% (+13.1%pp) con ingresos -1500% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":18266,"staff_ene":15919},"rev":{"occ_ene":78.1,"occ_feb":73.1,"occ_dpct":-6.4,"adr_ene":33.66,"adr_feb":33.43,"adr_dpct":-0.7,"revpar_ene":26.28,"revpar_feb":24.43,"revpar_dpct":-7.0,"tnc_ene":6.0,"tnc_feb":6.71,"tnc_dpct":11.9,"driver":"⚠ RevPAR cae -7%: OCC -6% arrastra"}},{"property":"PUERTO ESCONDIDO","region":"Méx & CA","bvb":{"ti_feb":82490,"ti_bud":80212,"ti_dpct":2.8,"aloj_feb":66249,"aloj_bud":63840,"aloj_dpct":3.8,"fb_feb":13061,"fb_bud":12277,"fb_dpct":6.4,"ot_feb":3180,"ot_bud":4094,"ot_dpct":-22.3,"staff_pct_feb":25.9,"staff_pct_bud":28.6,"fc_pct_feb":25.9,"fc_pct_bud":34.3,"mant_feb":1431,"mant_bud":1654,"mant_dpct":-13.5,"exp_feb":666,"exp_bud":1042,"exp_dpct":-36.0,"ebitdar_feb":34900,"ebitdar_bud":30960,"ebitdar_dpct":12.7,"ebitdar_mg_feb":42.3,"ebitdar_mg_bud":38.6,"ebitda_feb":20971,"ebitda_bud":18362,"alert_staff":"↗ STAFF 25.9% — supera KPI 20% (+5.9%pp); revisar dotación","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":21388,"staff_ene":19115},"evf":{"ti_feb":82490,"ti_ene":102538,"ti_dpct":-19.6,"aloj_feb":66249,"aloj_ene":82854,"aloj_dpct":-20.0,"fb_feb":13061,"fb_ene":16526,"fb_dpct":-21.0,"ot_feb":3180,"ot_ene":3157,"ot_dpct":0.7,"staff_pct_feb":25.9,"staff_pct_ene":18.6,"fc_pct_feb":25.9,"fc_pct_ene":33.0,"mant_feb":1431,"mant_ene":1850,"mant_dpct":-22.7,"exp_feb":666,"exp_ene":592,"exp_dpct":12.6,"ebitdar_feb":34900,"ebitdar_ene":53437,"ebitdar_dpct":-34.7,"ebitdar_mg_feb":42.3,"ebitdar_mg_ene":52.1,"ebitda_feb":20971,"ebitda_ene":39863,"alert_staff":"⚠ STAFF 25.9% — supera KPI 20% (+5.9%pp) con ingresos -1960% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +13% SIN RETORNO — A&B -2100%","coherencia":"✗ ALERTA","staff_feb":21388,"staff_ene":19115},"rev":{"occ_ene":87.8,"occ_feb":77.5,"occ_dpct":-11.7,"adr_ene":43.29,"adr_feb":44.61,"adr_dpct":3.0,"revpar_ene":38.03,"revpar_feb":34.59,"revpar_dpct":-9.0,"tnc_ene":7.05,"tnc_feb":6.32,"tnc_dpct":-10.3,"driver":"⚠ RevPAR cae -9%: OCC -12% arrastra"}},{"property":"OAXACA","region":"Méx & CA","bvb":{"ti_feb":81498,"ti_bud":77713,"ti_dpct":4.9,"aloj_feb":51370,"aloj_bud":47291,"aloj_dpct":8.6,"fb_feb":23413,"fb_bud":23888,"fb_dpct":-2.0,"ot_feb":6716,"ot_bud":6534,"ot_dpct":2.8,"staff_pct_feb":24.9,"staff_pct_bud":29.9,"fc_pct_feb":27.7,"fc_pct_bud":32.6,"mant_feb":867,"mant_bud":1153,"mant_dpct":-24.8,"exp_feb":851,"exp_bud":787,"exp_dpct":8.1,"ebitdar_feb":31742,"ebitdar_bud":24991,"ebitdar_dpct":27.0,"ebitdar_mg_feb":38.9,"ebitdar_mg_bud":32.2,"ebitda_feb":10734,"ebitda_bud":6254,"alert_staff":"↗ STAFF 24.9% — supera KPI 20% (+4.9%pp); revisar dotación","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":20329,"staff_ene":23249},"evf":{"ti_feb":81498,"ti_ene":90047,"ti_dpct":-9.5,"aloj_feb":51370,"aloj_ene":59459,"aloj_dpct":-13.6,"fb_feb":23413,"fb_ene":24571,"fb_dpct":-4.7,"ot_feb":6716,"ot_ene":6016,"ot_dpct":11.6,"staff_pct_feb":24.9,"staff_pct_ene":25.8,"fc_pct_feb":27.7,"fc_pct_ene":27.3,"mant_feb":867,"mant_ene":944,"mant_dpct":-8.1,"exp_feb":851,"exp_ene":544,"exp_dpct":56.4,"ebitdar_feb":31742,"ebitdar_ene":37025,"ebitdar_dpct":-14.3,"ebitdar_mg_feb":38.9,"ebitdar_mg_ene":41.1,"ebitda_feb":10734,"ebitda_ene":16552,"alert_staff":"⚠ STAFF 24.9% — supera KPI 20% (+4.9%pp) con ingresos -950% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"↗ Exp +56% — A&B flat; monitorear","coherencia":"✗ ALERTA","staff_feb":20329,"staff_ene":23249},"rev":{"occ_ene":73.8,"occ_feb":75.8,"occ_dpct":2.7,"adr_ene":22.68,"adr_feb":20.85,"adr_dpct":-8.1,"revpar_ene":16.74,"revpar_feb":15.8,"revpar_dpct":-5.6,"tnc_ene":7.96,"tnc_feb":8.78,"tnc_dpct":10.3,"driver":"⚠ RevPAR cae -6%: ADR y OCC comprimen"}},{"property":"CIUDAD DE MEXICO","region":"Méx & CA","bvb":{"ti_feb":136096,"ti_bud":140150,"ti_dpct":-2.9,"aloj_feb":89657,"aloj_bud":92712,"aloj_dpct":-3.3,"fb_feb":28058,"fb_bud":35768,"fb_dpct":-21.6,"ot_feb":18381,"ot_bud":11669,"ot_dpct":57.5,"staff_pct_feb":25.6,"staff_pct_bud":23.9,"fc_pct_feb":34.1,"fc_pct_bud":29.8,"mant_feb":2254,"mant_bud":2467,"mant_dpct":-8.7,"exp_feb":1870,"exp_bud":2246,"exp_dpct":-16.7,"ebitdar_feb":49521,"ebitdar_bud":58639,"ebitdar_dpct":-15.5,"ebitdar_mg_feb":36.4,"ebitdar_mg_bud":41.8,"ebitda_feb":37970,"ebitda_bud":46996,"alert_staff":"⚠ STAFF 25.6% — supera KPI 20% (+5.6%pp) con ingresos -290% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":34810,"staff_ene":29964},"evf":{"ti_feb":136096,"ti_ene":128550,"ti_dpct":5.9,"aloj_feb":89657,"aloj_ene":83755,"aloj_dpct":7.0,"fb_feb":28058,"fb_ene":27296,"fb_dpct":2.8,"ot_feb":18381,"ot_ene":17499,"ot_dpct":5.0,"staff_pct_feb":25.6,"staff_pct_ene":23.3,"fc_pct_feb":34.1,"fc_pct_ene":33.5,"mant_feb":2254,"mant_ene":1560,"mant_dpct":44.4,"exp_feb":1870,"exp_ene":2471,"exp_dpct":-24.3,"ebitdar_feb":49521,"ebitdar_ene":55638,"ebitdar_dpct":-11.0,"ebitdar_mg_feb":36.4,"ebitdar_mg_ene":43.3,"ebitda_feb":37970,"ebitda_ene":43945,"alert_staff":"⚠ STAFF sube +16% — desproporcionado vs ingresos; feb: 25.6% vs KPI 20%","alert_fc":"✓ Costo A&B sube justificado: F&B +280%","alert_mant":"↗ Mant +44% — ¿puntual o estructural?","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":34810,"staff_ene":29964},"rev":{"occ_ene":74.9,"occ_feb":76.9,"occ_dpct":2.7,"adr_ene":22.0,"adr_feb":26.24,"adr_dpct":19.3,"revpar_ene":16.47,"revpar_feb":20.17,"revpar_dpct":22.4,"tnc_ene":6.23,"tnc_feb":6.84,"tnc_dpct":9.9,"driver":"✓ Precio: ADR +19% lidera RevPAR +22%"}},{"property":"SAYULITA","region":"Méx & CA","bvb":{"ti_feb":71953,"ti_bud":71261,"ti_dpct":1.0,"aloj_feb":50275,"aloj_bud":45983,"aloj_dpct":9.3,"fb_feb":18384,"fb_bud":20621,"fb_dpct":-10.9,"ot_feb":3294,"ot_bud":4657,"ot_dpct":-29.3,"staff_pct_feb":28.4,"staff_pct_bud":34.5,"fc_pct_feb":35.0,"fc_pct_bud":33.2,"mant_feb":1726,"mant_bud":1790,"mant_dpct":-3.6,"exp_feb":313,"exp_bud":892,"exp_dpct":-64.9,"ebitdar_feb":28511,"ebitdar_bud":22521,"ebitdar_dpct":26.6,"ebitdar_mg_feb":39.6,"ebitdar_mg_bud":31.6,"ebitda_feb":13702,"ebitda_bud":8735,"alert_staff":"↗ STAFF 28.4% — supera KPI 20% (+8.4%pp); revisar dotación","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":20449,"staff_ene":21908},"evf":{"ti_feb":71953,"ti_ene":65867,"ti_dpct":9.2,"aloj_feb":50275,"aloj_ene":48635,"aloj_dpct":3.4,"fb_feb":18384,"fb_ene":15427,"fb_dpct":19.2,"ot_feb":3294,"ot_ene":1805,"ot_dpct":82.6,"staff_pct_feb":28.4,"staff_pct_ene":33.3,"fc_pct_feb":35.0,"fc_pct_ene":39.8,"mant_feb":1726,"mant_ene":1136,"mant_dpct":52.0,"exp_feb":313,"exp_ene":412,"exp_dpct":-24.0,"ebitdar_feb":28511,"ebitdar_ene":18870,"ebitdar_dpct":51.1,"ebitdar_mg_feb":39.6,"ebitdar_mg_ene":28.6,"ebitda_feb":13702,"ebitda_ene":3838,"alert_staff":"↗ STAFF 28.4% — supera KPI 20% (+8.4%pp); revisar dotación","alert_fc":"✓ Costo A&B sube justificado: F&B +1920%","alert_mant":"↗ Mant +52% — ¿puntual o estructural?","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":20449,"staff_ene":21908},"rev":{"occ_ene":48.6,"occ_feb":68.9,"occ_dpct":41.8,"adr_ene":39.6,"adr_feb":28.07,"adr_dpct":-29.1,"revpar_ene":19.25,"revpar_feb":19.34,"revpar_dpct":0.5,"tnc_ene":8.32,"tnc_feb":8.07,"tnc_dpct":-3.0,"driver":"→ RevPAR estable (+0%)"}},{"property":"BUENOS AIRES","region":"Perú/EC/Sur","bvb":{"ti_feb":164489,"ti_bud":160627,"ti_dpct":2.4,"aloj_feb":121577,"aloj_bud":101244,"aloj_dpct":20.1,"fb_feb":31671,"fb_bud":44083,"fb_dpct":-28.2,"ot_feb":11241,"ot_bud":15299,"ot_dpct":-26.5,"staff_pct_feb":23.4,"staff_pct_bud":19.0,"fc_pct_feb":27.8,"fc_pct_bud":34.5,"mant_feb":2253,"mant_bud":7440,"mant_dpct":-69.7,"exp_feb":870,"exp_bud":2402,"exp_dpct":-63.8,"ebitdar_feb":66626,"ebitdar_bud":61990,"ebitdar_dpct":7.5,"ebitdar_mg_feb":40.5,"ebitdar_mg_bud":38.6,"ebitda_feb":66626,"ebitda_bud":61990,"alert_staff":"⚠ STAFF sube +26% — desproporcionado vs ingresos; feb: 23.4% vs KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":38560,"staff_ene":38335},"evf":{"ti_feb":164489,"ti_ene":174969,"ti_dpct":-6.0,"aloj_feb":121577,"aloj_ene":117003,"aloj_dpct":3.9,"fb_feb":31671,"fb_ene":39519,"fb_dpct":-19.9,"ot_feb":11241,"ot_ene":18447,"ot_dpct":-39.1,"staff_pct_feb":23.4,"staff_pct_ene":21.9,"fc_pct_feb":27.8,"fc_pct_ene":26.3,"mant_feb":2253,"mant_ene":5441,"mant_dpct":-58.6,"exp_feb":870,"exp_ene":581,"exp_dpct":49.7,"ebitdar_feb":66626,"ebitdar_ene":78719,"ebitdar_dpct":-15.4,"ebitdar_mg_feb":40.5,"ebitdar_mg_ene":45.0,"ebitda_feb":66626,"ebitda_ene":78719,"alert_staff":"⚠ STAFF 23.4% — supera KPI 20% (+3.4%pp) con ingresos -600% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +50% SIN RETORNO — A&B -1990%","coherencia":"✗ ALERTA","staff_feb":38560,"staff_ene":38335},"rev":{"occ_ene":80.9,"occ_feb":85.7,"occ_dpct":5.9,"adr_ene":29.6,"adr_feb":27.75,"adr_dpct":-6.3,"revpar_ene":23.95,"revpar_feb":23.78,"revpar_dpct":-0.7,"tnc_ene":9.26,"tnc_feb":7.59,"tnc_dpct":-18.0,"driver":"→ RevPAR estable (-1%)"}},{"property":"COLONIA POSADA B&B","region":"Perú/EC/Sur","bvb":{"ti_feb":24941,"ti_bud":24855,"ti_dpct":0.3,"aloj_feb":24603,"aloj_bud":24052,"aloj_dpct":2.3,"fb_feb":129,"fb_bud":438,"fb_dpct":-70.6,"ot_feb":209,"ot_bud":365,"ot_dpct":-42.9,"staff_pct_feb":31.6,"staff_pct_bud":26.0,"fc_pct_feb":1311.6,"fc_pct_bud":0.0,"mant_feb":106,"mant_bud":304,"mant_dpct":-65.1,"exp_feb":81,"exp_bud":0,"exp_dpct":0,"ebitdar_feb":5671,"ebitdar_bud":10026,"ebitdar_dpct":-43.4,"ebitdar_mg_feb":22.7,"ebitdar_mg_bud":40.3,"ebitda_feb":3688,"ebitda_bud":7703,"alert_staff":"⚠ STAFF sube +22% — desproporcionado vs ingresos; feb: 31.6% vs KPI 20%","alert_fc":"⚠ COSTO A&B excede ref +0% pero F&B -7060%","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":7881,"staff_ene":7896},"evf":{"ti_feb":24941,"ti_ene":31649,"ti_dpct":-21.2,"aloj_feb":24603,"aloj_ene":31137,"aloj_dpct":-21.0,"fb_feb":129,"fb_ene":307,"fb_dpct":-57.9,"ot_feb":209,"ot_ene":205,"ot_dpct":1.5,"staff_pct_feb":31.6,"staff_pct_ene":24.9,"fc_pct_feb":1311.6,"fc_pct_ene":629.1,"mant_feb":106,"mant_ene":123,"mant_dpct":-14.0,"exp_feb":81,"exp_ene":0,"exp_dpct":0,"ebitdar_feb":5671,"ebitdar_ene":13546,"ebitdar_dpct":-58.1,"ebitdar_mg_feb":22.7,"ebitdar_mg_ene":42.8,"ebitda_feb":3688,"ebitda_ene":11559,"alert_staff":"⚠ STAFF 31.6% — supera KPI 20% (+11.6%pp) con ingresos -2120% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":7881,"staff_ene":7896},"rev":{"occ_ene":87.6,"occ_feb":81.6,"occ_dpct":-6.8,"adr_ene":81.95,"adr_feb":76.41,"adr_dpct":-6.8,"revpar_ene":71.76,"revpar_feb":62.37,"revpar_dpct":-13.1,"tnc_ene":0.48,"tnc_feb":0.24,"tnc_dpct":-50.4,"driver":"⚠ RevPAR cae -13%: OCC -7% arrastra"}},{"property":"COLONIA URUGUAY","region":"Perú/EC/Sur","bvb":{"ti_feb":33437,"ti_bud":35822,"ti_dpct":-6.7,"aloj_feb":26145,"aloj_bud":29664,"aloj_dpct":-11.9,"fb_feb":6480,"fb_bud":5550,"fb_dpct":16.8,"ot_feb":812,"ot_bud":608,"ot_dpct":33.5,"staff_pct_feb":41.9,"staff_pct_bud":36.5,"fc_pct_feb":59.1,"fc_pct_bud":48.0,"mant_feb":816,"mant_bud":837,"mant_dpct":-2.5,"exp_feb":494,"exp_bud":110,"exp_dpct":351.5,"ebitdar_feb":2783,"ebitdar_bud":9015,"ebitdar_dpct":-69.1,"ebitdar_mg_feb":8.3,"ebitdar_mg_bud":25.2,"ebitda_feb":1084,"ebitda_bud":7035,"alert_staff":"⚠ STAFF 41.9% — supera KPI 20% (+21.9%pp) con ingresos -670% bajo ref","alert_fc":"⚠ FOOD COST 59.1% CRÍTICO","alert_mant":"—","alert_exp":"✓ Exp +352% coherente: A&B +1680%","coherencia":"✗ ALERTA","staff_feb":14013,"staff_ene":14773},"evf":{"ti_feb":33437,"ti_ene":57830,"ti_dpct":-42.2,"aloj_feb":26145,"aloj_ene":47582,"aloj_dpct":-45.1,"fb_feb":6480,"fb_ene":9463,"fb_dpct":-31.5,"ot_feb":812,"ot_ene":784,"ot_dpct":3.5,"staff_pct_feb":41.9,"staff_pct_ene":25.5,"fc_pct_feb":59.1,"fc_pct_ene":52.1,"mant_feb":816,"mant_ene":517,"mant_dpct":57.8,"exp_feb":494,"exp_ene":410,"exp_dpct":20.7,"ebitdar_feb":2783,"ebitdar_ene":27929,"ebitdar_dpct":-90.0,"ebitdar_mg_feb":8.3,"ebitdar_mg_ene":48.3,"ebitda_feb":1084,"ebitda_ene":26227,"alert_staff":"⚠ STAFF 41.9% — supera KPI 20% (+21.9%pp) con ingresos -4220% bajo ref","alert_fc":"⚠ FOOD COST 59.1% CRÍTICO","alert_mant":"⚠ Mant +58% sobre ref con ingresos bajos","alert_exp":"⚠ Exp +21% SIN RETORNO — A&B -3150%","coherencia":"✗ ALERTA","staff_feb":14013,"staff_ene":14773},"rev":{"occ_ene":75.7,"occ_feb":60.4,"occ_dpct":-20.3,"adr_ene":24.91,"adr_feb":25.08,"adr_dpct":0.7,"revpar_ene":18.86,"revpar_feb":15.14,"revpar_dpct":-19.7,"tnc_ene":7.02,"tnc_feb":7.21,"tnc_dpct":2.7,"driver":"⚠ RevPAR cae -20%: OCC -20% arrastra"}},{"property":"MONTEVIDEO URUGUAY","region":"Perú/EC/Sur","bvb":{"ti_feb":47454,"ti_bud":53169,"ti_dpct":-10.7,"aloj_feb":40910,"aloj_bud":45123,"aloj_dpct":-9.3,"fb_feb":4659,"fb_bud":5680,"fb_dpct":-18.0,"ot_feb":1884,"ot_bud":2367,"ot_dpct":-20.4,"staff_pct_feb":33.0,"staff_pct_bud":25.5,"fc_pct_feb":60.5,"fc_pct_bud":42.0,"mant_feb":3436,"mant_bud":2957,"mant_dpct":16.2,"exp_feb":11,"exp_bud":868,"exp_dpct":-98.8,"ebitdar_feb":8857,"ebitdar_bud":13165,"ebitdar_dpct":-32.7,"ebitdar_mg_feb":18.7,"ebitdar_mg_bud":24.8,"ebitda_feb":7003,"ebitda_bud":11028,"alert_staff":"⚠ STAFF 33.0% — supera KPI 20% (+13.0%pp) con ingresos -1070% bajo ref","alert_fc":"⚠ FOOD COST 60.5% CRÍTICO","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":15657,"staff_ene":16710},"evf":{"ti_feb":47454,"ti_ene":45867,"ti_dpct":3.5,"aloj_feb":40910,"aloj_ene":42958,"aloj_dpct":-4.8,"fb_feb":4659,"fb_ene":1984,"fb_dpct":134.8,"ot_feb":1884,"ot_ene":925,"ot_dpct":103.7,"staff_pct_feb":33.0,"staff_pct_ene":36.4,"fc_pct_feb":60.5,"fc_pct_ene":69.3,"mant_feb":3436,"mant_ene":2418,"mant_dpct":42.1,"exp_feb":11,"exp_ene":197,"exp_dpct":-94.5,"ebitdar_feb":8857,"ebitdar_ene":10202,"ebitdar_dpct":-13.2,"ebitdar_mg_feb":18.7,"ebitdar_mg_ene":22.2,"ebitda_feb":7003,"ebitda_ene":8344,"alert_staff":"↗ STAFF 33.0% — supera KPI 20% (+13.0%pp); revisar dotación","alert_fc":"⚠ FOOD COST 60.5% CRÍTICO","alert_mant":"↗ Mant +42% — ¿puntual o estructural?","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":15657,"staff_ene":16710},"rev":{"occ_ene":77.8,"occ_feb":84.2,"occ_dpct":8.2,"adr_ene":27.96,"adr_feb":27.79,"adr_dpct":-0.6,"revpar_ene":21.76,"revpar_feb":23.4,"revpar_dpct":7.5,"tnc_ene":1.1,"tnc_feb":1.98,"tnc_dpct":80.8,"driver":"↗ Volumen: OCC +8% lidera RevPAR +8%"}},{"property":"GUATAPE","region":"Colombia","bvb":{"ti_feb":92853,"ti_bud":97578,"ti_dpct":-4.8,"aloj_feb":33484,"aloj_bud":40917,"aloj_dpct":-18.2,"fb_feb":55598,"fb_bud":49448,"fb_dpct":12.4,"ot_feb":3771,"ot_bud":7214,"ot_dpct":-47.7,"staff_pct_feb":32.8,"staff_pct_bud":29.9,"fc_pct_feb":27.4,"fc_pct_bud":34.1,"mant_feb":1858,"mant_bud":2266,"mant_dpct":-18.0,"exp_feb":4495,"exp_bud":3451,"exp_dpct":30.3,"ebitdar_feb":15671,"ebitdar_bud":23407,"ebitdar_dpct":-33.0,"ebitdar_mg_feb":16.9,"ebitdar_mg_bud":24.0,"ebitda_feb":15671,"ebitda_bud":23407,"alert_staff":"⚠ STAFF 32.8% — supera KPI 20% (+12.8%pp) con ingresos -480% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"✓ Exp +30% coherente: A&B +1240%","coherencia":"✗ ALERTA","staff_feb":30412,"staff_ene":33562},"evf":{"ti_feb":92853,"ti_ene":123066,"ti_dpct":-24.6,"aloj_feb":33484,"aloj_ene":49793,"aloj_dpct":-32.8,"fb_feb":55598,"fb_ene":64863,"fb_dpct":-14.3,"ot_feb":3771,"ot_ene":8410,"ot_dpct":-55.2,"staff_pct_feb":32.8,"staff_pct_ene":27.3,"fc_pct_feb":27.4,"fc_pct_ene":31.5,"mant_feb":1858,"mant_ene":540,"mant_dpct":244.3,"exp_feb":4495,"exp_ene":6086,"exp_dpct":-26.1,"ebitdar_feb":15671,"ebitdar_ene":35642,"ebitdar_dpct":-56.0,"ebitdar_mg_feb":16.9,"ebitdar_mg_ene":29.0,"ebitda_feb":15671,"ebitda_ene":35642,"alert_staff":"⚠ STAFF 32.8% — supera KPI 20% (+12.8%pp) con ingresos -2460% bajo ref","alert_fc":"—","alert_mant":"⚠ Mant +244% sobre ref con ingresos bajos","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":30412,"staff_ene":33562},"rev":{"occ_ene":39.2,"occ_feb":21.6,"occ_dpct":-44.7,"adr_ene":49.03,"adr_feb":49.85,"adr_dpct":1.7,"revpar_ene":19.2,"revpar_feb":10.79,"revpar_dpct":-43.8,"tnc_ene":26.63,"tnc_feb":39.88,"tnc_dpct":49.8,"driver":"⚠ RevPAR cae -44%: OCC -45% arrastra"}},{"property":"CALI","region":"Colombia","bvb":{"ti_feb":62582,"ti_bud":55218,"ti_dpct":13.3,"aloj_feb":38168,"aloj_bud":35927,"aloj_dpct":6.2,"fb_feb":18238,"fb_bud":16604,"fb_dpct":9.8,"ot_feb":6176,"ot_bud":2687,"ot_dpct":129.8,"staff_pct_feb":29.3,"staff_pct_bud":23.3,"fc_pct_feb":27.9,"fc_pct_bud":33.0,"mant_feb":457,"mant_bud":526,"mant_dpct":-13.2,"exp_feb":2123,"exp_bud":1991,"exp_dpct":6.6,"ebitdar_feb":22480,"ebitdar_bud":17035,"ebitdar_dpct":32.0,"ebitdar_mg_feb":35.9,"ebitdar_mg_bud":30.9,"ebitda_feb":12143,"ebitda_bud":7801,"alert_staff":"⚠ STAFF sube +42% — desproporcionado vs ingresos; feb: 29.3% vs KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":18320,"staff_ene":17497},"evf":{"ti_feb":62582,"ti_ene":71502,"ti_dpct":-12.5,"aloj_feb":38168,"aloj_ene":48683,"aloj_dpct":-21.6,"fb_feb":18238,"fb_ene":16321,"fb_dpct":11.7,"ot_feb":6176,"ot_ene":6498,"ot_dpct":-5.0,"staff_pct_feb":29.3,"staff_pct_ene":24.5,"fc_pct_feb":27.9,"fc_pct_ene":26.2,"mant_feb":457,"mant_ene":920,"mant_dpct":-50.3,"exp_feb":2123,"exp_ene":174,"exp_dpct":1123.1,"ebitdar_feb":22480,"ebitdar_ene":36936,"ebitdar_dpct":-39.1,"ebitdar_mg_feb":35.9,"ebitdar_mg_ene":51.7,"ebitda_feb":12143,"ebitda_ene":26674,"alert_staff":"⚠ STAFF 29.3% — supera KPI 20% (+9.3%pp) con ingresos -1250% bajo ref","alert_fc":"✓ Costo A&B sube justificado: F&B +1170%","alert_mant":"—","alert_exp":"✓ Exp +1123% coherente: A&B +1170%","coherencia":"✗ ALERTA","staff_feb":18320,"staff_ene":17497},"rev":{"occ_ene":69.7,"occ_feb":59.1,"occ_dpct":-15.2,"adr_ene":26.92,"adr_feb":27.48,"adr_dpct":2.1,"revpar_ene":18.78,"revpar_feb":16.25,"revpar_dpct":-13.4,"tnc_ene":7.08,"tnc_feb":10.22,"tnc_dpct":44.4,"driver":"⚠ RevPAR cae -13%: OCC -15% arrastra"}},{"property":"SALENTO","region":"Colombia","bvb":{"ti_feb":78467,"ti_bud":80171,"ti_dpct":-2.1,"aloj_feb":55079,"aloj_bud":55141,"aloj_dpct":-0.1,"fb_feb":17266,"fb_bud":19833,"fb_dpct":-12.9,"ot_feb":6122,"ot_bud":5198,"ot_dpct":17.8,"staff_pct_feb":27.6,"staff_pct_bud":25.0,"fc_pct_feb":28.5,"fc_pct_bud":28.0,"mant_feb":139,"mant_bud":450,"mant_dpct":-69.1,"exp_feb":337,"exp_bud":245,"exp_dpct":37.5,"ebitdar_feb":36699,"ebitdar_bud":38554,"ebitdar_dpct":-4.8,"ebitdar_mg_feb":46.8,"ebitdar_mg_bud":48.1,"ebitda_feb":31572,"ebitda_bud":33957,"alert_staff":"⚠ STAFF 27.6% — supera KPI 20% (+7.6%pp) con ingresos -210% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +38% SIN RETORNO — A&B -1290%","coherencia":"✗ ALERTA","staff_feb":21638,"staff_ene":22393},"evf":{"ti_feb":78467,"ti_ene":99534,"ti_dpct":-21.2,"aloj_feb":55079,"aloj_ene":70741,"aloj_dpct":-22.1,"fb_feb":17266,"fb_ene":21000,"fb_dpct":-17.8,"ot_feb":6122,"ot_ene":7793,"ot_dpct":-21.4,"staff_pct_feb":27.6,"staff_pct_ene":22.5,"fc_pct_feb":28.5,"fc_pct_ene":28.0,"mant_feb":139,"mant_ene":91,"mant_dpct":53.0,"exp_feb":337,"exp_ene":276,"exp_dpct":21.9,"ebitdar_feb":36699,"ebitdar_ene":53145,"ebitdar_dpct":-30.9,"ebitdar_mg_feb":46.8,"ebitdar_mg_ene":53.4,"ebitda_feb":31572,"ebitda_ene":48302,"alert_staff":"⚠ STAFF 27.6% — supera KPI 20% (+7.6%pp) con ingresos -2120% bajo ref","alert_fc":"—","alert_mant":"⚠ Mant +53% sobre ref con ingresos bajos","alert_exp":"⚠ Exp +22% SIN RETORNO — A&B -1780%","coherencia":"✗ ALERTA","staff_feb":21638,"staff_ene":22393},"rev":{"occ_ene":89.4,"occ_feb":84.0,"occ_dpct":-6.0,"adr_ene":35.61,"adr_feb":32.86,"adr_dpct":-7.7,"revpar_ene":31.82,"revpar_feb":27.61,"revpar_dpct":-13.2,"tnc_ene":8.36,"tnc_feb":8.48,"tnc_dpct":1.5,"driver":"⚠ RevPAR cae -13%: ADR y OCC comprimen"}},{"property":"BOGOTA","region":"Colombia","bvb":{"ti_feb":96938,"ti_bud":116911,"ti_dpct":-17.1,"aloj_feb":50935,"aloj_bud":59913,"aloj_dpct":-15.0,"fb_feb":27734,"fb_bud":31196,"fb_dpct":-11.1,"ot_feb":18269,"ot_bud":25802,"ot_dpct":-29.2,"staff_pct_feb":28.2,"staff_pct_bud":25.7,"fc_pct_feb":24.3,"fc_pct_bud":33.5,"mant_feb":1528,"mant_bud":1634,"mant_dpct":-6.5,"exp_feb":1241,"exp_bud":1240,"exp_dpct":0.1,"ebitdar_feb":40294,"ebitdar_bud":46326,"ebitdar_dpct":-13.0,"ebitdar_mg_feb":41.6,"ebitdar_mg_bud":39.6,"ebitda_feb":15736,"ebitda_bud":24388,"alert_staff":"⚠ STAFF 28.2% — supera KPI 20% (+8.2%pp) con ingresos -1710% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":27354,"staff_ene":29743},"evf":{"ti_feb":96938,"ti_ene":104389,"ti_dpct":-7.1,"aloj_feb":50935,"aloj_ene":59108,"aloj_dpct":-13.8,"fb_feb":27734,"fb_ene":26041,"fb_dpct":6.5,"ot_feb":18269,"ot_ene":19239,"ot_dpct":-5.0,"staff_pct_feb":28.2,"staff_pct_ene":28.5,"fc_pct_feb":24.3,"fc_pct_ene":27.4,"mant_feb":1528,"mant_ene":1331,"mant_dpct":14.8,"exp_feb":1241,"exp_ene":900,"exp_dpct":37.8,"ebitdar_feb":40294,"ebitdar_ene":38964,"ebitdar_dpct":3.4,"ebitdar_mg_feb":41.6,"ebitdar_mg_ene":37.3,"ebitda_feb":15736,"ebitda_ene":14585,"alert_staff":"⚠ STAFF 28.2% — supera KPI 20% (+8.2%pp) con ingresos -710% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"✓ Exp +38% coherente: A&B +650%","coherencia":"✗ ALERTA","staff_feb":27354,"staff_ene":29743},"rev":{"occ_ene":61.9,"occ_feb":60.8,"occ_dpct":-1.9,"adr_ene":32.54,"adr_feb":31.08,"adr_dpct":-4.5,"revpar_ene":20.15,"revpar_feb":18.88,"revpar_dpct":-6.3,"tnc_ene":7.45,"tnc_feb":8.95,"tnc_dpct":20.2,"driver":"⚠ RevPAR cae -6%: ADR y OCC comprimen"}},{"property":"MEDELLIN","region":"Colombia","bvb":{"ti_feb":211320,"ti_bud":253124,"ti_dpct":-16.5,"aloj_feb":138230,"aloj_bud":155218,"aloj_dpct":-10.9,"fb_feb":67399,"fb_bud":89837,"fb_dpct":-25.0,"ot_feb":5691,"ot_bud":8070,"ot_dpct":-29.5,"staff_pct_feb":17.2,"staff_pct_bud":14.6,"fc_pct_feb":38.5,"fc_pct_bud":30.7,"mant_feb":711,"mant_bud":1835,"mant_dpct":-61.3,"exp_feb":2440,"exp_bud":3435,"exp_dpct":-29.0,"ebitdar_feb":113969,"ebitdar_bud":145792,"ebitdar_dpct":-21.8,"ebitdar_mg_feb":53.9,"ebitdar_mg_bud":57.6,"ebitda_feb":60538,"ebitda_bud":98061,"alert_staff":"— OK: 17.2% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":36297,"staff_ene":38252},"evf":{"ti_feb":211320,"ti_ene":263969,"ti_dpct":-19.9,"aloj_feb":138230,"aloj_ene":182546,"aloj_dpct":-24.3,"fb_feb":67399,"fb_ene":74414,"fb_dpct":-9.4,"ot_feb":5691,"ot_ene":7009,"ot_dpct":-18.8,"staff_pct_feb":17.2,"staff_pct_ene":14.5,"fc_pct_feb":38.5,"fc_pct_ene":36.2,"mant_feb":711,"mant_ene":711,"mant_dpct":-0.1,"exp_feb":2440,"exp_ene":3259,"exp_dpct":-25.1,"ebitdar_feb":113969,"ebitdar_ene":143972,"ebitdar_dpct":-20.8,"ebitdar_mg_feb":53.9,"ebitdar_mg_ene":54.5,"ebitda_feb":60538,"ebitda_ene":90930,"alert_staff":"— OK: 17.2% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":36297,"staff_ene":38252},"rev":{"occ_ene":92.8,"occ_feb":88.5,"occ_dpct":-4.7,"adr_ene":37.8,"adr_feb":33.18,"adr_dpct":-12.2,"revpar_ene":35.09,"revpar_feb":29.36,"revpar_dpct":-16.3,"tnc_ene":14.31,"tnc_feb":15.25,"tnc_dpct":6.6,"driver":"⚠ RevPAR cae -16%: ADR y OCC comprimen"}},{"property":"CARTAGENA","region":"Colombia","bvb":{"ti_feb":144850,"ti_bud":161565,"ti_dpct":-10.3,"aloj_feb":98604,"aloj_bud":114541,"aloj_dpct":-13.9,"fb_feb":37098,"fb_bud":37498,"fb_dpct":-1.1,"ot_feb":9148,"ot_bud":9526,"ot_dpct":-4.0,"staff_pct_feb":15.7,"staff_pct_bud":14.8,"fc_pct_feb":27.6,"fc_pct_bud":31.4,"mant_feb":1281,"mant_bud":1547,"mant_dpct":-17.2,"exp_feb":1024,"exp_bud":991,"exp_dpct":3.3,"ebitdar_feb":79208,"ebitdar_bud":94109,"ebitdar_dpct":-15.8,"ebitdar_mg_feb":54.7,"ebitdar_mg_bud":58.2,"ebitda_feb":59656,"ebitda_bud":76442,"alert_staff":"— OK: 15.7% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":22701,"staff_ene":24563},"evf":{"ti_feb":144850,"ti_ene":165343,"ti_dpct":-12.4,"aloj_feb":98604,"aloj_ene":119801,"aloj_dpct":-17.7,"fb_feb":37098,"fb_ene":36084,"fb_dpct":2.8,"ot_feb":9148,"ot_ene":9457,"ot_dpct":-3.3,"staff_pct_feb":15.7,"staff_pct_ene":14.9,"fc_pct_feb":27.6,"fc_pct_ene":31.3,"mant_feb":1281,"mant_ene":1573,"mant_dpct":-18.5,"exp_feb":1024,"exp_ene":892,"exp_dpct":14.8,"ebitdar_feb":79208,"ebitdar_ene":96777,"ebitdar_dpct":-18.2,"ebitdar_mg_feb":54.7,"ebitdar_mg_ene":58.5,"ebitda_feb":59656,"ebitda_ene":77367,"alert_staff":"— OK: 15.7% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"↗ Exp +15% — A&B flat; monitorear","coherencia":"✓ OK","staff_feb":22701,"staff_ene":24563},"rev":{"occ_ene":65.7,"occ_feb":69.8,"occ_dpct":6.3,"adr_ene":33.87,"adr_feb":29.79,"adr_dpct":-12.1,"revpar_ene":22.24,"revpar_feb":20.8,"revpar_dpct":-6.5,"tnc_ene":8.53,"tnc_feb":9.68,"tnc_dpct":13.5,"driver":"⚠ RevPAR cae -6%: ADR y OCC comprimen"}},{"property":"SAN ANDRES","region":"Colombia","bvb":{"ti_feb":81762,"ti_bud":68545,"ti_dpct":19.3,"aloj_feb":67971,"aloj_bud":54029,"aloj_dpct":25.8,"fb_feb":12023,"fb_bud":11689,"fb_dpct":2.9,"ot_feb":1768,"ot_bud":2826,"ot_dpct":-37.4,"staff_pct_feb":17.7,"staff_pct_bud":22.4,"fc_pct_feb":27.7,"fc_pct_bud":39.0,"mant_feb":1241,"mant_bud":1798,"mant_dpct":-31.0,"exp_feb":868,"exp_bud":863,"exp_dpct":0.6,"ebitdar_feb":32507,"ebitdar_bud":22948,"ebitdar_dpct":41.7,"ebitdar_mg_feb":39.8,"ebitdar_mg_bud":33.5,"ebitda_feb":21472,"ebitda_bud":13735,"alert_staff":"— OK: 17.7% bajo KPI 20%","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✓ OK","staff_feb":14511,"staff_ene":14360},"evf":{"ti_feb":81762,"ti_ene":108446,"ti_dpct":-24.6,"aloj_feb":67971,"aloj_ene":94530,"aloj_dpct":-28.1,"fb_feb":12023,"fb_ene":10254,"fb_dpct":17.2,"ot_feb":1768,"ot_ene":3662,"ot_dpct":-51.7,"staff_pct_feb":17.7,"staff_pct_ene":13.2,"fc_pct_feb":27.7,"fc_pct_ene":31.8,"mant_feb":1241,"mant_ene":1154,"mant_dpct":7.6,"exp_feb":868,"exp_ene":665,"exp_dpct":30.4,"ebitdar_feb":32507,"ebitdar_ene":57526,"ebitdar_dpct":-43.5,"ebitdar_mg_feb":39.8,"ebitdar_mg_ene":53.0,"ebitda_feb":21472,"ebitda_ene":47811,"alert_staff":"— OK: 17.7% bajo KPI 20%","alert_fc":"✓ Costo A&B sube justificado: F&B +1720%","alert_mant":"—","alert_exp":"✓ Exp +30% coherente: A&B +1720%","coherencia":"✓ OK","staff_feb":14511,"staff_ene":14360},"rev":{"occ_ene":52.1,"occ_feb":46.1,"occ_dpct":-11.4,"adr_ene":38.49,"adr_feb":36.94,"adr_dpct":-4.0,"revpar_ene":20.05,"revpar_feb":17.04,"revpar_dpct":-15.0,"tnc_ene":3.18,"tnc_feb":4.01,"tnc_dpct":26.0,"driver":"⚠ RevPAR cae -15%: OCC -11% arrastra"}},{"property":"SANTA MARTHA","region":"Colombia","bvb":{"ti_feb":103995,"ti_bud":119726,"ti_dpct":-13.1,"aloj_feb":49929,"aloj_bud":56930,"aloj_dpct":-12.3,"fb_feb":48721,"fb_bud":57515,"fb_dpct":-15.3,"ot_feb":5345,"ot_bud":5281,"ot_dpct":1.2,"staff_pct_feb":28.2,"staff_pct_bud":27.0,"fc_pct_feb":32.2,"fc_pct_bud":32.6,"mant_feb":1927,"mant_bud":1837,"mant_dpct":4.9,"exp_feb":1380,"exp_bud":1118,"exp_dpct":23.5,"ebitdar_feb":37372,"ebitdar_bud":43172,"ebitdar_dpct":-13.4,"ebitdar_mg_feb":35.9,"ebitdar_mg_bud":36.1,"ebitda_feb":18826,"ebitda_bud":27445,"alert_staff":"⚠ STAFF 28.2% — supera KPI 20% (+8.2%pp) con ingresos -1310% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +24% SIN RETORNO — A&B -1530%","coherencia":"✗ ALERTA","staff_feb":29361,"staff_ene":37141},"evf":{"ti_feb":103995,"ti_ene":127439,"ti_dpct":-18.4,"aloj_feb":49929,"aloj_ene":66371,"aloj_dpct":-24.8,"fb_feb":48721,"fb_ene":54546,"fb_dpct":-10.7,"ot_feb":5345,"ot_ene":6522,"ot_dpct":-18.1,"staff_pct_feb":28.2,"staff_pct_ene":29.1,"fc_pct_feb":32.2,"fc_pct_ene":29.5,"mant_feb":1927,"mant_ene":2400,"mant_dpct":-19.7,"exp_feb":1380,"exp_ene":1886,"exp_dpct":-26.8,"ebitdar_feb":37372,"ebitdar_ene":47393,"ebitdar_dpct":-21.1,"ebitdar_mg_feb":35.9,"ebitdar_mg_ene":37.2,"ebitda_feb":18826,"ebitda_ene":30984,"alert_staff":"⚠ STAFF 28.2% — supera KPI 20% (+8.2%pp) con ingresos -1840% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":29361,"staff_ene":37141},"rev":{"occ_ene":64.5,"occ_feb":53.8,"occ_dpct":-16.7,"adr_ene":23.42,"adr_feb":23.08,"adr_dpct":-1.5,"revpar_ene":15.12,"revpar_feb":12.41,"revpar_dpct":-17.9,"tnc_ene":14.72,"tnc_feb":16.34,"tnc_dpct":11.0,"driver":"⚠ RevPAR cae -18%: OCC -17% arrastra"}},{"property":"TAYRONA","region":"Colombia","bvb":{"ti_feb":198736,"ti_bud":334788,"ti_dpct":-40.6,"aloj_feb":87186,"aloj_bud":158615,"aloj_dpct":-45.0,"fb_feb":103846,"fb_bud":163084,"fb_dpct":-36.3,"ot_feb":7704,"ot_bud":13089,"ot_dpct":-41.1,"staff_pct_feb":30.1,"staff_pct_bud":20.4,"fc_pct_feb":33.9,"fc_pct_bud":34.4,"mant_feb":6664,"mant_bud":9749,"mant_dpct":-31.6,"exp_feb":6060,"exp_bud":4933,"exp_dpct":22.8,"ebitdar_feb":55646,"ebitdar_bud":143237,"ebitdar_dpct":-61.2,"ebitdar_mg_feb":28.0,"ebitdar_mg_bud":42.8,"ebitda_feb":43254,"ebitda_bud":131411,"alert_staff":"⚠ STAFF 30.1% — supera KPI 20% (+10.1%pp) con ingresos -4060% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"⚠ Exp +23% SIN RETORNO — A&B -3630%","coherencia":"✗ ALERTA","staff_feb":59723,"staff_ene":69603},"evf":{"ti_feb":198736,"ti_ene":391356,"ti_dpct":-49.2,"aloj_feb":87186,"aloj_ene":185944,"aloj_dpct":-53.1,"fb_feb":103846,"fb_ene":192200,"fb_dpct":-46.0,"ot_feb":7704,"ot_ene":13212,"ot_dpct":-41.7,"staff_pct_feb":30.1,"staff_pct_ene":17.8,"fc_pct_feb":33.9,"fc_pct_ene":34.5,"mant_feb":6664,"mant_ene":14180,"mant_dpct":-53.0,"exp_feb":6060,"exp_ene":9422,"exp_dpct":-35.7,"ebitdar_feb":55646,"ebitdar_ene":170453,"ebitdar_dpct":-67.4,"ebitdar_mg_feb":28.0,"ebitdar_mg_ene":43.6,"ebitda_feb":43254,"ebitda_ene":158151,"alert_staff":"⚠ STAFF 30.1% — supera KPI 20% (+10.1%pp) con ingresos -4920% bajo ref","alert_fc":"—","alert_mant":"—","alert_exp":"—","coherencia":"✗ ALERTA","staff_feb":59723,"staff_ene":69603},"rev":{"occ_ene":85.1,"occ_feb":51.4,"occ_dpct":-39.7,"adr_ene":52.61,"adr_feb":45.71,"adr_dpct":-13.1,"revpar_ene":44.78,"revpar_feb":23.47,"revpar_dpct":-47.6,"tnc_ene":38.88,"tnc_feb":36.86,"tnc_dpct":-5.2,"driver":"⚠ RevPAR cae -48%: OCC -40% arrastra"}}];
+let currentView='bvb', currentMode='pnl', sortCol=null, sortDir=-1;
+
+const rClass = r => r==='Colombia'?'rb-col':r==='Méx & CA'?'rb-mex':r==='Perú/EC/Sur'?'rb-peru':'rb-mia';
+const rFull  = r => r==='Méx & CA'?'México & CA':r;
+
+function setView(v){currentView=v;sortCol=null;document.getElementById('btnBvB').classList.toggle('active',v==='bvb');document.getElementById('btnEvF').classList.toggle('active',v==='evf');closeDetail();render();}
+function setMode(m){currentMode=m;sortCol=null;document.getElementById('btnPnL').classList.toggle('active',m==='pnl');document.getElementById('btnRev').classList.toggle('active',m==='rev');closeDetail();render();}
+function applyFilters(){closeDetail();render();}
+
+function getFiltered(){
+  const reg=document.getElementById('filterRegion').value;
+  const sta=document.getElementById('filterStatus').value;
+  return RAW.filter(p=>{
+    const d=p[currentView]||p.bvb;
+    if(reg&&p.region!==reg) return false;
+    if(sta==='alerta'&&d.coherencia!=='✗ ALERTA') return false;
+    if(sta==='ok'&&d.coherencia!=='✓ OK') return false;
+    return true;
+  });
+}
+function closeDetail(){document.getElementById('detailPanel').classList.remove('visible');document.querySelectorAll('tbody tr').forEach(r=>r.classList.remove('selected'));}
+
+function dl(v){return`<span class="${v>2?'dpos':v<-2?'dneg':'dneu'}">${v>0?'+':''}${v.toFixed(1)}%</span>`;}
+function vColor(v){return v&&v.includes('⚠')?'var(--red)':v&&v.includes('✓')?'var(--green)':v&&v.includes('↗')?'var(--amber)':'var(--text2)';}
+function money(v){return '$'+(v||0).toLocaleString();}
+
+function showDetail(prop){
+  const d=prop[currentView]||prop.bvb;
+  const r=prop.rev;
+  const isEvF=currentView==='evf';
+  const base=isEvF?'Enero':'Ppto Feb';
+  document.getElementById('detailTitle').innerHTML=`<em>${prop.property}</em> &nbsp;<span class="rb ${rClass(prop.region)}">${rFull(prop.region)}</span>`;
+
+  let blocks=[];
+  if(currentMode==='pnl'){
+    blocks=[
+      {title:'📊 Ingresos',rows:[
+        ['Alojamiento Feb',money(d.aloj_feb)],
+        [`Alojamiento ${base}`,money(isEvF?d.aloj_ene:d.aloj_bud)],
+        ['F&B Ingresos Feb',money(d.fb_feb)],
+        [`F&B ${base}`,money(isEvF?d.fb_ene:d.fb_bud)],
+        ['Otros Ingresos Feb',money(d.ot_feb)],
+        [`Otros Ing. ${base}`,money(isEvF?d.ot_ene:d.ot_bud)],
+        ['Total Feb',money(d.ti_feb)],
+        ['Δ% Ingresos',(d.ti_dpct>0?'+':'')+d.ti_dpct+'%'],
+      ]},
+      {title:'👥 Staff & Food Cost',rows:[
+        ['Staff % Feb',d.staff_pct_feb+'%'],
+        [`Staff % ${base}`,(isEvF?d.staff_pct_ene:d.staff_pct_bud)+'%'],
+        ['KPI Red 2026','20%'],
+        ['Food Cost % Feb',d.fc_pct_feb+'%'],
+        [`Food Cost % ${base}`,(isEvF?d.fc_pct_ene:d.fc_pct_bud)+'%'],
+      ]},
+      {title:'🔧 Gastos Operativos',rows:[
+        ['Mantenimiento Feb',money(d.mant_feb)],
+        [`Mantenimiento ${base}`,money(isEvF?d.mant_ene:d.mant_bud)],
+        ['Δ% Mant.',(d.mant_dpct>0?'+':'')+d.mant_dpct+'%'],
+        ['Experiencias Feb',money(d.exp_feb)],
+        [`Experiencias ${base}`,money(isEvF?d.exp_ene:d.exp_bud)],
+        ['Δ% Exp.',(d.exp_dpct>0?'+':'')+d.exp_dpct+'%'],
+      ]},
+      {title:'💰 Resultado',rows:[
+        ['EBITDAR Feb',money(d.ebitdar_feb)],
+        ['EBITDAR Margen',d.ebitdar_mg_feb+'%'],
+        [`Margen ${base}`,(isEvF?d.ebitdar_mg_ene:d.ebitdar_mg_bud)+'%'],
+        ['EBITDA Feb',money(d.ebitda_feb)],
+        ['Estado',d.coherencia],
+      ]},
+      {title:'⚠ Alertas',rows:[
+        ['Staff',d.alert_staff||'—'],
+        ['Food Cost',d.alert_fc||'—'],
+        ['Mantenimiento',d.alert_mant||'—'],
+        ['Experiencias',d.alert_exp||'—'],
+      ]},
+    ];
+  } else {
+    blocks=[
+      {title:'📈 Ocupación & ADR',rows:[
+        ['OCC Enero',r.occ_ene+'%'],['OCC Febrero',r.occ_feb+'%'],['Δ% OCC',(r.occ_dpct>0?'+':'')+r.occ_dpct+'%'],
+        ['ADR Enero','$'+r.adr_ene],['ADR Febrero','$'+r.adr_feb],['Δ% ADR',(r.adr_dpct>0?'+':'')+r.adr_dpct+'%'],
+      ]},
+      {title:'🏨 RevPAR & Ticket A&B',rows:[
+        ['RevPAR Enero','$'+r.revpar_ene],['RevPAR Febrero','$'+r.revpar_feb],['Δ% RevPAR',(r.revpar_dpct>0?'+':'')+r.revpar_dpct+'%'],
+        ['Ticket Noche Ene','$'+r.tnc_ene],['Ticket Noche Feb','$'+r.tnc_feb],['Δ% Ticket',(r.tnc_dpct>0?'+':'')+r.tnc_dpct+'%'],
+      ]},
+      {title:'🎯 Driver',rows:[['Análisis',r.driver]]},
+    ];
+  }
+
+  document.getElementById('detailContent').innerHTML=blocks.map(b=>`
+    <div class="detail-block">
+      <div class="detail-block-title">${b.title}</div>
+      ${b.rows.map(([k,v])=>`<div class="detail-row"><span class="detail-key">${k}</span><span class="detail-val" style="color:${vColor(v)}">${v||'—'}</span></div>`).join('')}
+    </div>`).join('');
+  document.getElementById('detailPanel').classList.add('visible');
+  document.querySelectorAll('tbody tr').forEach(r=>r.classList.toggle('selected',r.dataset.prop===prop.property));
+}
+
+function hc(label,key){
+  let cls=sortCol===key?(sortDir===1?' sort-asc':' sort-desc'):'';
+  return `<th data-sort="${key}" class="${cls}" onclick="onSort('${key}')">${label}<span class="sa"></span></th>`;
+}
+function onSort(k){sortDir=sortCol===k?-sortDir:-1;sortCol=k;render();}
+
+function sortData(arr){
+  if(!sortCol) return arr;
+  return [...arr].sort((a,b)=>{
+    const da=a[currentView]||a.bvb, db=b[currentView]||b.bvb;
+    const ra=a.rev, rb=b.rev;
+    let va=0,vb=0;
+    const map={property:(x)=>x.property,region:(x)=>x.region,
+      ti_feb:(x)=>(x[currentView]||x.bvb).ti_feb||0,
+      ti_dpct:(x)=>(x[currentView]||x.bvb).ti_dpct||0,
+      aloj_feb:(x)=>(x[currentView]||x.bvb).aloj_feb||0,
+      fb_feb:(x)=>(x[currentView]||x.bvb).fb_feb||0,
+      ot_feb:(x)=>(x[currentView]||x.bvb).ot_feb||0,
+      staff_pct_feb:(x)=>(x[currentView]||x.bvb).staff_pct_feb||0,
+      fc_pct_feb:(x)=>(x[currentView]||x.bvb).fc_pct_feb||0,
+      mant_feb:(x)=>(x[currentView]||x.bvb).mant_feb||0,
+      mant_dpct:(x)=>(x[currentView]||x.bvb).mant_dpct||0,
+      exp_feb:(x)=>(x[currentView]||x.bvb).exp_feb||0,
+      exp_dpct:(x)=>(x[currentView]||x.bvb).exp_dpct||0,
+      ebitdar_mg_feb:(x)=>(x[currentView]||x.bvb).ebitdar_mg_feb||0,
+      ebitdar_dpct:(x)=>(x[currentView]||x.bvb).ebitdar_dpct||0,
+      ebitda_feb:(x)=>(x[currentView]||x.bvb).ebitda_feb||0,
+      coherencia:(x)=>(x[currentView]||x.bvb).coherencia==='✓ OK'?1:0,
+      occ_feb:(x)=>x.rev.occ_feb||0, occ_dpct:(x)=>x.rev.occ_dpct||0,
+      adr_feb:(x)=>x.rev.adr_feb||0, adr_dpct:(x)=>x.rev.adr_dpct||0,
+      revpar_feb:(x)=>x.rev.revpar_feb||0, revpar_dpct:(x)=>x.rev.revpar_dpct||0,
+      tnc_ene:(x)=>x.rev.tnc_ene||0, tnc_feb:(x)=>x.rev.tnc_feb||0, tnc_dpct:(x)=>x.rev.tnc_dpct||0,
+    };
+    const fn=map[sortCol];
+    if(!fn) return 0;
+    va=fn(a); vb=fn(b);
+    if(typeof va==='string') return sortDir*va.localeCompare(vb);
+    return sortDir*(va-vb);
+  });
+}
+
+function renderKPIs(filtered){
+  const d=currentView, n=filtered.length;
+  const alerts=filtered.filter(p=>(p[d]||p.bvb).coherencia==='✗ ALERTA').length;
+
+  const totIng=filtered.reduce((s,p)=>s+((p[d]||p.bvb).ti_feb||0),0);
+
+
+  const totEbitdar=filtered.reduce((s,p)=>s+((p[d]||p.bvb).ebitdar_feb||0),0);
+  const totEbitda=filtered.reduce((s,p)=>s+((p[d]||p.bvb).ebitda_feb||0),0);
+  // Staff ponderado = SUM(Staff$) / SUM(TI$) - no promedio simple
+  const totStaff=filtered.reduce((s,p)=>s+((p[d]||p.bvb).staff_feb||0),0);
+  const staffPct=totIng>0?totStaff/totIng*100:0;
+  const kpis=[
+    {l:'Ingresos Feb',v:'$'+Math.round(totIng/1000)+'K',s:n+' propiedades',c:'orange'},
+    {l:'EBITDAR Generado',v:'$'+Math.round(totEbitdar/1000)+'K',s:'Resultado operativo real',c:totEbitdar>0?'green':'red'},
+    {l:'EBITDA Generado',v:'$'+Math.round(totEbitda/1000)+'K',s:'Después de arrendamiento',c:totEbitda>0?'green':'red'},
+    {l:'Staff % (ponderado)',v:staffPct.toFixed(1)+'%',s:'KPI Red = 20% · SUM(Staff$)/SUM(Ing$)',c:staffPct<=20?'green':staffPct<=25?'amber':'red'},
+    {l:'Propiedades ✗ Alerta',v:alerts,s:'de '+n+' propiedades',c:alerts>n*0.5?'red':alerts>2?'amber':'green'},
+    {l:'Propiedades ✓ OK',v:n-alerts,s:'de '+n+' propiedades',c:'green'},
+  ];
+  document.getElementById('kpiGrid').innerHTML=kpis.map(k=>`<div class="kpi-card ${k.c}"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div><div class="kpi-sub">${k.s}</div></div>`).join('');
+}
+
+function renderTable(filtered){
+  const isEvF=currentView==='evf', isRev=currentMode==='rev';
+  const base=isEvF?'Ene':'Ppto';
+  document.getElementById('tableTitle').textContent=isRev?'Revenue — OCC · ADR · RevPAR · Ticket Noche A&B':isEvF?'Variación Enero → Febrero':'Snapshot Febrero vs Presupuesto';
+  document.getElementById('countLabel').textContent=filtered.length+' propiedades';
+  const sorted=sortData(filtered);
+
+  if(!isRev){
+    // P&L table with group headers
+    const head=`
+      <tr class="group-header">
+        <th colspan="2"></th>
+        <th colspan="3" style="color:#1565C0;border-left:2px solid #E2E6EA">INGRESOS</th>
+        <th colspan="1" style="color:#6A1B9A;border-left:2px solid #E2E6EA">STAFF</th><th colspan="1" style="color:#B45309;border-left:2px solid #E2E6EA">COSTO A&amp;B</th>
+        <th colspan="2" style="color:#B45309;border-left:2px solid #E2E6EA">GASTOS OP.</th>
+        <th colspan="2" style="color:#0E7490;border-left:2px solid #E2E6EA">RESULTADO</th>
+        <th style="border-left:2px solid #E2E6EA"></th>
+      </tr>
+      <tr>
+        ${hc('Región','region')}
+        ${hc('Propiedad','property')}
+        ${hc('Total Feb','ti_feb')}
+        ${hc('Δ% Ing.','ti_dpct')}
+        ${hc('F&B Feb','fb_feb')}
+        ${hc('Staff % Feb','staff_pct_feb')}
+        ${hc('FC% Feb','fc_pct_feb')}
+        ${hc('Mant. Feb','mant_feb')}
+        ${hc('Exp. Feb','exp_feb')}
+        ${hc('EBITDAR $','ebitdar_feb')}
+        ${hc('EBITDA $','ebitda_feb')}
+        ${hc('Estado','coherencia')}
+      </tr>`;
+
+    const rows=sorted.map(p=>{
+      const d=p[currentView]||p.bvb;
+      const al=d.coherencia==='✗ ALERTA';
+      const sc=d.staff_pct_feb>25?'dneg':d.staff_pct_feb>20?'dneu':'dpos';
+      const fc=d.fc_pct_feb>45?'dneg':d.fc_pct_feb>35?'dneu':'dpos';
+      const mc=d.mant_dpct>20?'dneg':d.mant_dpct>0?'dneu':'dpos';
+      const ec2=d.exp_dpct>10?'dneu':d.exp_dpct<-10?'dpos':'dneu';
+      return `<tr data-prop="${p.property}" onclick="showDetail(window.PM['${p.property}'])">
+        <td><span class="rb ${rClass(p.region)}">${rFull(p.region)}</span></td>
+        <td style="font-weight:700;font-size:11px">${p.property}</td>
+        <td class="num-hi">${money(d.ti_feb)}</td>
+        <td>${dl(d.ti_dpct)}</td>
+        <td>${money(d.fb_feb)}</td>
+        <td><span class="${sc}" style="font-weight:700">${d.staff_pct_feb}%</span></td>
+        <td><span class="${fc}" style="font-weight:700">${d.fb_feb>=1000?d.fc_pct_feb+'%':'—'}</span></td>
+        <td><span class="${mc}">${money(d.mant_feb)}</span></td>
+        <td><span class="${ec2}">${money(d.exp_feb)}</span></td>
+        <td class="num-hi" style="color:${d.ebitdar_feb>=0?'var(--green)':'var(--red)'};font-weight:800">$${(d.ebitdar_feb||0).toLocaleString()}</td>
+        <td class="${d.ebitda_feb<0?'num-red':''} num-hi">${money(d.ebitda_feb)}</td>
+        <td><span class="badge ${al?'badge-alert':'badge-ok'}">${al?'✗ ALERTA':'✓ OK'}</span></td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('tableHead').innerHTML=head;
+    document.getElementById('tableBody').innerHTML=rows;
+
+  } else {
+    const head=`
+      <tr class="group-header">
+        <th colspan="2"></th>
+        <th colspan="3" style="color:#1565C0;border-left:2px solid #E2E6EA">OCUPACIÓN</th>
+        <th colspan="3" style="color:#6A1B9A;border-left:2px solid #E2E6EA">ADR</th>
+        <th colspan="3" style="color:#00695C;border-left:2px solid #E2E6EA">REVPAR</th>
+        <th colspan="3" style="color:#B45309;border-left:2px solid #E2E6EA">TICKET NOCHE A&B</th>
+        <th style="border-left:2px solid #E2E6EA"></th>
+      </tr>
+      <tr>
+        ${hc('Región','region')}
+        ${hc('Propiedad','property')}
+        ${hc('OCC Ene','occ_feb')}
+        ${hc('OCC Feb','occ_feb')}
+        ${hc('Δ% OCC','occ_dpct')}
+        ${hc('ADR Ene','adr_feb')}
+        ${hc('ADR Feb','adr_feb')}
+        ${hc('Δ% ADR','adr_dpct')}
+        ${hc('RevPAR Ene','revpar_feb')}
+        ${hc('RevPAR Feb','revpar_feb')}
+        ${hc('Δ% RevPAR','revpar_dpct')}
+        ${hc('Ticket Ene','tnc_ene')}
+        ${hc('Ticket Feb','tnc_feb')}
+        ${hc('Δ% Ticket','tnc_dpct')}
+        ${hc('Driver','revpar_dpct')}
+      </tr>`;
+
+    const rows=sorted.map(p=>{
+      const r=p.rev;
+      const dc=v=>r[v]!==undefined?dl(r[v]):'—';
+      const drC=r.driver.startsWith('⚠')?'var(--red)':r.driver.startsWith('✓')?'var(--green)':'var(--amber)';
+      return `<tr data-prop="${p.property}" onclick="showDetail(window.PM['${p.property}'])">
+        <td><span class="rb ${rClass(p.region)}">${rFull(p.region)}</span></td>
+        <td style="font-weight:700;font-size:11px">${p.property}</td>
+        <td style="color:var(--text2)">${r.occ_ene}%</td>
+        <td class="num-hi">${r.occ_feb}%</td>
+        <td>${dc('occ_dpct')}</td>
+        <td style="color:var(--text2)">$${r.adr_ene}</td>
+        <td class="num-hi">$${r.adr_feb}</td>
+        <td>${dc('adr_dpct')}</td>
+        <td style="color:var(--text2)">$${r.revpar_ene}</td>
+        <td class="num-hi">$${r.revpar_feb}</td>
+        <td>${dc('revpar_dpct')}</td>
+        <td style="color:var(--text2)">${r.tnc_ene>0?'$'+r.tnc_ene:'—'}</td>
+        <td class="num-hi">${r.tnc_feb>0?'$'+r.tnc_feb:'—'}</td>
+        <td>${r.tnc_ene>0?dc('tnc_dpct'):'—'}</td>
+        <td style="color:${drC};font-size:10px;max-width:150px;white-space:normal">${r.driver}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('tableHead').innerHTML=head;
+    document.getElementById('tableBody').innerHTML=rows;
+  }
+}
+
+function renderRankings(filtered){
+  const d=currentView;
+  const s=[...filtered].sort((a,b)=>((b[d]||b.bvb).ebitdar_mg_feb||0)-((a[d]||a.bvb).ebitdar_mg_feb||0));
+  const max=s[0]?(s[0][d]||s[0].bvb).ebitdar_mg_feb:100;
+  const mk=(p,i,top)=>{
+    const mg=(p[d]||p.bvb).ebitdar_mg_feb;
+    const c=mg>=45?'var(--green)':mg>=30?'var(--amber)':'var(--red)';
+    const fc=mg>=45?'#1A8A4A':mg>=30?'#B45309':'#CC2E2E';
+    return `<div class="rank-item rank-${top?'top':'bot'}">
+      <div class="rank-num">${i+1}</div>
+      <div style="flex:1;min-width:0">
+        <div class="rank-name">${p.property}</div>
+        <div class="rank-bar"><div class="rank-bar-fill" style="width:${Math.max(10,Math.round(mg/max*100))}%;background:${fc}"></div></div>
+      </div>
+      <div class="rank-val" style="color:${c}">${mg}%</div>
+    </div>`;
+  };
+  document.getElementById('rankTop').innerHTML=s.slice(0,5).map((p,i)=>mk(p,i,true)).join('');
+  document.getElementById('rankBot').innerHTML=s.slice(-5).reverse().map((p,i)=>mk(p,i,false)).join('');
+}
+
+function renderAlerts(filtered){
+  const d=currentView;
+  const ap=filtered.filter(p=>(p[d]||p.bvb).coherencia==='✗ ALERTA');
+  document.getElementById('alertCount').textContent=ap.length+' propiedades';
+  document.getElementById('alertList').innerHTML=ap.length===0
+    ? '<div class="empty-alerts">✓ Sin alertas activas</div>'
+    : ap.map(p=>{
+        const dd=p[d]||p.bvb;
+        const msgs=[
+          {m:dd.alert_staff,cls:'crit'},{m:dd.alert_fc,cls:'crit'},
+          {m:dd.alert_mant,cls:'warn'},{m:dd.alert_exp,cls:'info'}
+        ].filter(x=>x.m&&x.m.startsWith('⚠'));
+        const rv=p.rev.driver.startsWith('⚠')?{m:p.rev.driver,cls:'warn'}:null;
+        return `<div class="alert-item">
+          <div class="alert-prop">${p.property}<span class="rb ${rClass(p.region)}" style="font-size:9px">${rFull(p.region)}</span></div>
+          ${msgs.map(x=>`<div class="alert-msg ${x.cls}">${x.m}</div>`).join('')}
+          ${rv?`<div class="alert-msg ${rv.cls}">${rv.m}</div>`:''}
+        </div>`;
+      }).join('');
+}
+
+function render(){
+  const f=getFiltered();
+  window.PM=Object.fromEntries(RAW.map(p=>[p.property,p]));
+  renderKPIs(f);renderTable(f);renderRankings(f);renderAlerts(f);
+  document.getElementById('footerCount').textContent=f.length+' / 29 propiedades';
+}
+render();
+</script>
+</body>
+</html>
